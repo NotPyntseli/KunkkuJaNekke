@@ -115,12 +115,18 @@ const SONGS = {
   } },
 };
 
+// Rainwave (rainwave.cc), a listener-run radio for video game music. The browser plays Rainwave's own public stream.
+// Claude pages may not play sound from other sites, so there it is left out.
+const RAINWAVE = { stream: 'https://relay.rainwave.cc/', api: 'https://rainwave.cc/api4/', ...self.KUNKKU_RADIO };
+const STATIONS = { game: ['Game music', 1], ocremix: ['OC ReMix', 2], covers: ['Covers', 3], chiptune: ['Chiptunes', 4], all: ['Everything', 5], chill: ['Chill', 6] };
+if (!self.claude?.use) SONGS.radio = { name: 'Rainwave radio', stream: true };
+
 /* ---------- player ---------- */
 function band(c, song, dest = c.destination) {
   const out = c.createGain(), soft = c.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = song.tone; out.gain.value = song.vol;
   out.connect(soft).connect(dest); return { out, noise: noiseOf(c), end: () => { out.gain.setTargetAtTime(0, c.currentTime, .04); setTimeout(() => soft.disconnect(), 300); } };
 }
-let ctx, kit, timer, now = '', noise, master, level = 1, effects = 1;
+let radio = null, station = 'game', ctx, kit, timer, now = '', noise, master, level = 1, effects = 1;
 const Music = globalThis.Music = {
   songs: SONGS, get playing() { return now; },
   unlock() { // call from a click: browsers keep sound off until then
@@ -132,7 +138,7 @@ const Music = globalThis.Music = {
     if (now === id || !SONGS[id] || !this.unlock()) return;
     this.stop(); now = id;
     if (!master) { master = ctx.createGain(); master.gain.value = level; master.connect(ctx.destination); }
-    const song = SONGS[id]; if (song.file) { this.loop(song); return; }
+    const song = SONGS[id]; if (song.file) { this.loop(song); return; } if (song.stream) { this.tuneIn(); return; }
     const S = 60 / song.bpm / song.div, k = kit = band(ctx, song, master); let n = 0, next = ctx.currentTime + .12;
     const fill = () => { if (next < ctx.currentTime) next = ctx.currentTime + .05; while (next < ctx.currentTime + 1.3) { song.step(ctx, k, n++, next, S); next += S; } };
     fill(); timer = setInterval(fill, 200);
@@ -143,6 +149,21 @@ const Music = globalThis.Music = {
   },
   remember(file, name) { SONGS.own = { name, file }; }, // one that was checked on an earlier visit
   forget() { if (now === 'own') this.stop(); delete SONGS.own; },
+  stations: STATIONS, get station() { return station; }, onradio: null, // onradio(state): 'loading', 'playing' or 'error'
+  setStation(id) { if (!STATIONS[id] || id === station) return; station = id; if (now === 'radio') { this.stop(); this.play('radio'); } },
+  tuneIn(tries = 0) {
+    const a = radio = new Audio(RAINWAVE.stream + station + '.mp3'), mine = () => radio === a; let again;
+    a.volume = level;
+    const failed = () => { if (!mine() || again) return; this.onradio?.('error'); if (tries < 5) again = setTimeout(() => { if (mine()) { kit.end(); this.tuneIn(tries + 1); } }, 5000); };
+    a.addEventListener('playing', () => { if (mine()) { tries = 0; this.onradio?.('playing'); } });
+    a.addEventListener('error', failed); a.addEventListener('ended', failed);
+    kit = { end: () => { clearTimeout(again); radio = null; a.pause(); a.removeAttribute('src'); a.load(); } }; // drops the connection to Rainwave
+    this.onradio?.('loading'); a.play().catch(e => { if (e.name !== 'AbortError') failed(); });
+  },
+  async radioSong() { // what is on right now, and for how many more seconds
+    const j = await (await fetch(RAINWAVE.api + 'info?sid=' + STATIONS[station][1])).json(), c = j.sched_current, s = c.songs[0];
+    return { title: String(s.title), from: String(s.albums?.[0]?.name ?? ''), by: (s.artists || []).map(a => a.name).join(', '), left: c.end - (j.api_info?.time ?? Date.now() / 1000) };
+  },
   async loop(song) {
     try { song.sound ||= await ctx.decodeAudioData(await song.file.arrayBuffer()); } catch { if (now === 'own') now = ''; return; }
     if (now !== 'own' || SONGS.own !== song || kit) return; // they chose something else meanwhile
@@ -150,8 +171,8 @@ const Music = globalThis.Music = {
     const b = ctx.createBufferSource(), g = ctx.createGain(); b.buffer = song.sound; b.loop = true; g.gain.value = song.vol; b.connect(g).connect(master); b.start();
     kit = { end: () => { g.gain.setTargetAtTime(0, ctx.currentTime, .04); b.stop(ctx.currentTime + .3); } };
   },
-  get volume() { return master ? master.gain.value : level; },
-  setVolume(percent) { level = (percent / 100) ** 2; if (master) { master.gain.cancelScheduledValues(0); master.gain.setTargetAtTime(level, ctx.currentTime, .03); } }, // squared, because that is how loudness is heard
+  get volume() { return radio ? radio.volume : master ? master.gain.value : level; },
+  setVolume(percent) { level = (percent / 100) ** 2; if (radio) radio.volume = level; if (master) { master.gain.cancelScheduledValues(0); master.gain.setTargetAtTime(level, ctx.currentTime, .03); } }, // squared, because that is how loudness is heard
   setEffects(percent) { effects = (percent / 100) ** 2; }, get effects() { return effects; },
   stop() { now = ''; clearInterval(timer); kit?.end(); kit = null; },
   hush(hidden) { if (ctx) (hidden ? ctx.suspend() : ctx.resume()).catch(() => {}); },

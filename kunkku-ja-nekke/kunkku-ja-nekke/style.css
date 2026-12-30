@@ -151,13 +151,15 @@ dialog ul{padding-left:20px;margin:14px 0 18px;display:grid;gap:8px}
 }
 /* music and sounds */
 #sound{max-width:420px;padding:0;background:var(--deep);color:#fff}
-#tunes{display:grid;gap:8px;padding:16px 18px 8px}#swish{display:block;width:calc(100% - 36px);margin:8px 18px 0}.vol:last-child{padding-bottom:16px}
-.vol{display:grid;grid-template-columns:1fr auto;padding:8px 18px;font-weight:600}.vol input{grid-column:1/-1;height:44px;padding:0;border:0;background:none;accent-color:var(--gold);cursor:pointer}
+#tunes{display:grid;gap:8px;padding:16px 18px 8px}#ownBox{padding-bottom:18px!important}#sound .vol:first-of-type{padding-top:14px}
+.vol{display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center;padding:8px 18px;font-weight:600}.vol label{grid-column:1/3}.vol input{grid-column:2/-1}.mute{padding:0!important;width:44px;flex:none;display:grid;place-items:center}.mute svg{width:26px}.mute .off,.mute[aria-pressed=true] .on{display:none}.mute[aria-pressed=true] .off{display:block}.mute[aria-pressed=true]{background:#cf1436;border-color:#cf1436}
+#radio{display:grid;gap:6px;padding:0 18px 12px}#radio p,#noRadio{font-size:.875rem}#noRadio{padding:0 18px 12px}#sound a{color:var(--sky)}#radio label{font-weight:600}#radio select{font:inherit;min-height:44px;padding:0 12px;border:2px solid #fff6;border-radius:12px;background:var(--wine);color:#fff}#onAir{font-weight:600;overflow-wrap:anywhere}
+.vol input{height:44px;padding:0;border:0;background:none;accent-color:var(--gold);cursor:pointer}
 #ownBox{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 8px}#ownBox p{flex-basis:100%;margin:0;font-size:.875rem}
-#tunes button{overflow-wrap:anywhere}#tunes button,#swish{text-align:left;display:flex;justify-content:space-between}
-#tunes button::after,#swish::after{content:"Off";font-weight:400}#tunes button::after{content:""}
+#tunes button{overflow-wrap:anywhere}#tunes button{text-align:left;display:flex;justify-content:space-between}
+#tunes button::after{content:"";font-weight:400}
 #tunes [aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}#tunes [data-tune]:not([data-tune=off])[aria-pressed=true]::after{content:"Playing"}
-#swish[aria-pressed=true]::after{content:"On"}
+
 
 /* achievements */
 #awards{max-width:680px;padding:0;background:var(--deep);color:#fff;height:92%;max-height:none}

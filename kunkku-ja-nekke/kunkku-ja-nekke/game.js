@@ -395,20 +395,39 @@ function pick(c) {
 }
 const tune = () => { const t = store('localStorage', 'kunkku-music'); return t === false ? 'off' : Music.songs[t] ? t : t === 'off' ? t : 'elevator'; };
 const swishOn = () => store('localStorage', 'kunkku-swish') !== false;
-// the two volume sliders: [slider, where it is remembered, what it changes]
-const SLIDERS = [['volume', 'kunkku-volume', v => Music.setVolume(v)], ['effects', 'kunkku-effects', v => Music.setEffects(v)]];
-for (const [id, key, apply] of SLIDERS) {
-  const set = v => { apply(v); $(id).value = v; $(id + 'Now').textContent = v + '%'; }, was = store('localStorage', key);
-  set(Number.isFinite(was) ? Math.min(100, Math.max(0, was)) : 100);
-  $(id).addEventListener('input', e => { const v = +e.target.value; store('localStorage', key, v); set(v); });
+// the two volume sliders, each with a mute button: [slider, where it is remembered, what it changes, is it muted, mute it or not]
+const musicMuted = () => store('localStorage', 'kunkku-mute') === true;
+const SLIDERS = [['volume', 'kunkku-volume', v => Music.setVolume(v), musicMuted, m => store('localStorage', 'kunkku-mute', m)],
+  ['effects', 'kunkku-effects', v => Music.setEffects(v), () => !swishOn(), m => store('localStorage', 'kunkku-swish', !m)]];
+function volumes() {
+  for (const [id, key, apply, muted] of SLIDERS) {
+    const was = store('localStorage', key), v = Number.isFinite(was) ? Math.min(100, Math.max(0, was)) : 100;
+    apply(muted() ? 0 : v); $(id).value = v; $(id + 'Now').textContent = muted() ? 'Muted' : v + '%';
+  }
+  $('muteMusic').setAttribute('aria-pressed', musicMuted()); $('swish').setAttribute('aria-pressed', !swishOn());
 }
+for (const [id, key, , , mute] of SLIDERS) $(id).addEventListener('input', e => { store('localStorage', key, +e.target.value); mute(false); volumes(); }); // moving a slider also unmutes
+volumes();
 $('effects').addEventListener('change', () => { if (swishOn() && Music.unlock()) Music.swish(1); }); // hear the new level
 function soundButtons() {
   for (const b of document.querySelectorAll('[data-sound]')) b.setAttribute('aria-pressed', tune() !== 'off');
   put('tunes', [...Object.entries(Music.songs).map(([id, s]) => [id, s.name]), ['off', 'No music']].map(([id, name]) => `<button id="tune-${id}" data-tune="${id}" aria-pressed="${tune() === id}">${esc(name)}</button>`).join(''));
-  $('swish').setAttribute('aria-pressed', swishOn());
+  $('radio').hidden = tune() !== 'radio'; $('noRadio').hidden = !!Music.songs.radio;
   $('ownPick').textContent = Music.songs.own ? 'Change your own music' : 'Add your own music'; $('ownDrop').hidden = !Music.songs.own;
 }
+// Rainwave radio: the station list and the name of the song that is on
+$('station').innerHTML = Object.entries(Music.stations).map(([id, [name]]) => `<option value="${id}">${name}</option>`).join('');
+Music.setStation(store('localStorage', 'kunkku-station')); $('station').value = Music.station;
+$('station').addEventListener('change', e => { store('localStorage', 'kunkku-station', e.target.value); Music.setStation(e.target.value); });
+let airTimer = 0, airJob = 0;
+Music.onradio = async state => {
+  clearTimeout(airTimer); const mine = ++airJob;
+  $('onAir').textContent = state === 'loading' ? 'Connecting to Rainwave…' : state === 'error' ? 'Can’t reach Rainwave right now. Pick another tune, or wait while it tries again.' : 'Playing';
+  if (state !== 'playing') return;
+  let left = 60;
+  try { const s = await Music.radioSong(); left = s.left; if (mine === airJob) $('onAir').textContent = `Now playing: ${s.title}${s.from ? ` (${s.from})` : ''}${s.by ? `, by ${s.by}` : ''}`; } catch {} // the music plays on without its name
+  if (mine === airJob) airTimer = setTimeout(() => { if (Music.playing === 'radio') Music.onradio('playing'); }, Math.min(600, Math.max(20, left + 4 || 60)) * 1000);
+};
 // the player's own music file, kept in this browser (IndexedDB) and nowhere else
 const ownBox = (mode, act) => new Promise((ok, no) => {
   const open = indexedDB.open('kunkku', 1); open.onupgradeneeded = () => open.result.createObjectStore('own'); open.onerror = () => no(open.error);
@@ -460,7 +479,8 @@ document.addEventListener('click', e => {
   if (d.tune) { store('localStorage', 'kunkku-music', d.tune); soundButtons(); }
   if (b.id === 'ownPick') $('ownFile').click();
   if (b.id === 'ownDrop') { Music.forget(); soundButtons(); $('ownNote').textContent = ownNote; ownBox('readwrite', s => s.delete('song')).catch(() => {}); }
-  if (b.id === 'swish') { store('localStorage', 'kunkku-swish', !swishOn()); soundButtons(); if (swishOn()) Music.swish(2); }
+  if (b.id === 'muteMusic') { store('localStorage', 'kunkku-mute', !musicMuted()); volumes(); }
+  if (b.id === 'swish') { store('localStorage', 'kunkku-swish', !swishOn()); volumes(); if (swishOn()) Music.swish(2); }
   if (tune() === 'off') Music.stop(); else Music.play(tune());
   if (d.c) pick(+d.c);
   else if (d.do) DO[d.do]();
