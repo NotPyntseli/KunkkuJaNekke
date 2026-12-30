@@ -52,7 +52,7 @@ input::placeholder{color:#fffa}
 .seat b{overflow-wrap:anywhere}
 
 /* game */
-#game{min-height:100%;display:flex;flex-direction:column;position:relative;background:linear-gradient(#2b102033,#2b102033),url(gym.jpg) center 35%/cover var(--wine)}
+#game{min-height:100%;display:flex;flex-direction:column;position:relative;background:linear-gradient(#2b102026,#2b102026),url(gym.svg) center 35%/cover var(--wine)}
 header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--deep)}
 header button{padding:4px 14px}
 .note{padding:0!important;width:44px;flex:none;display:grid;place-items:center}.note svg{width:24px}.note[aria-pressed=true] .off{display:none}
