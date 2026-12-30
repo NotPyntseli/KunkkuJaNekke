@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kunkku ja nekke</title>
-<meta name="claude:search" content="Kunkku ja nekke, a card game for 2 to 4 players with a normal 52-card deck, with an online multiplayer mode a single-player mode against bots and achievements to collect. Online, one person opens a table and others join from the same link. Everyone races to get rid of their cards by playing higher sets. The menu shows an animated city at sunset with a king, citizens and a jester. Burgundy card table with illustrated court cards, animated players seated around a table and quiet elevator music. Similar to President, Scum or Daifugo.">
+<meta name="claude:search" content="Kunkku ja nekke, a card game for 2 to 4 players with a normal 52-card deck, with an online multiplayer mode a single-player mode against bots and achievements to collect. Online, one person opens a table and others join from the same link. Everyone races to get rid of their cards by playing higher sets. The menu shows an animated city at sunset with a king, citizens and a jester. Burgundy card table with illustrated court cards, animated players seated around a table and a choice of music from elevator bossa to a rock riff. Similar to President, Scum or Daifugo.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -36,7 +36,7 @@
       <div class="seg" role="group" aria-labelledby="botlab"><button data-bots="1">1</button><button data-bots="2">2</button><button data-bots="3" aria-pressed="true">3</button></div>
       <button id="deal" class="main">Deal the cards</button>
     </div>
-    <div class="row"><button id="resume" hidden>Continue your last table</button><button data-open="awards">Achievements <span data-done></span></button><button data-rules>Rules</button><button id="music0" class="note" data-music aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="6.500" cy="17.500" rx="3.200" ry="2.600" fill="currentColor"/><ellipse cx="17.500" cy="15.500" rx="3.200" ry="2.600" fill="currentColor"/><path class="off" d="M3 3l18 18" stroke="var(--gold)" stroke-width="2.600"/></svg></button></div>
+    <div class="row"><button id="resume" hidden>Continue your last table</button><button data-open="awards">Achievements <span data-done></span></button><button data-rules>Rules</button><button id="music0" class="note" data-sound aria-label="Music and sounds" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="6.500" cy="17.500" rx="3.200" ry="2.600" fill="currentColor"/><ellipse cx="17.500" cy="15.500" rx="3.200" ry="2.600" fill="currentColor"/><path class="off" d="M3 3l18 18" stroke="var(--gold)" stroke-width="2.600"/></svg></button></div>
   </div>
 </section>
 
@@ -48,7 +48,7 @@
 </section>
 
 <section id="game" hidden>
-  <header><b id="round"></b><span class="sp"></span><button id="music1" class="note" data-music aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="6.500" cy="17.500" rx="3.200" ry="2.600" fill="currentColor"/><ellipse cx="17.500" cy="15.500" rx="3.200" ry="2.600" fill="currentColor"/><path class="off" d="M3 3l18 18" stroke="var(--gold)" stroke-width="2.600"/></svg></button><button data-rules>Rules</button><button id="leave">Leave</button></header>
+  <header><b id="round"></b><span class="sp"></span><button id="music1" class="note" data-sound aria-label="Music and sounds" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="6.500" cy="17.500" rx="3.200" ry="2.600" fill="currentColor"/><ellipse cx="17.500" cy="15.500" rx="3.200" ry="2.600" fill="currentColor"/><path class="off" d="M3 3l18 18" stroke="var(--gold)" stroke-width="2.600"/></svg></button><button data-rules>Rules</button><button id="leave">Leave</button></header>
   <div id="board">
     <div id="table"></div>
     <div id="pile"></div>
@@ -65,6 +65,13 @@
   <div id="end" hidden></div>
 </section>
 
+<dialog id="sound">
+  <header><h2>Music and sounds</h2><span class="sp"></span><form method="dialog"><button>Close</button></form></header>
+  <div id="tunes" role="group" aria-label="Music"></div>
+  <div class="vol"><label for="volume">Music volume</label><output id="volumeNow" for="volume"></output><input id="volume" type="range" min="0" max="100" step="5"></div>
+  <button id="swish" aria-pressed="true">Card sounds</button>
+  <div class="vol"><label for="effects">Card sound volume</label><output id="effectsNow" for="effects"></output><input id="effects" type="range" min="0" max="100" step="5"></div>
+</dialog>
 <dialog id="awards">
   <header><h2>Achievements</h2><span class="sp"></span><b data-done></b><form method="dialog"><button>Close</button></form></header>
   <ul id="awardList"></ul>

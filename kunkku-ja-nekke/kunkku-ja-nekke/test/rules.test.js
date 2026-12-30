@@ -26,5 +26,5 @@ g=mk([[c(6)],[c(5),c(7),c(7,1),c(14)]],{turn:1,pile:{cards:[c(6)],seat:0}});A.de
 g=mk([[c(6)],[c(5),c(5,1),c(14)]],{turn:1});A.deepEqual(K.computer(g,1),[c(5),c(5,1)]);
 g=mk([[c(6)],[c(5),c(6,1)]],{turn:1,pile:{cards:[c(9)],seat:0}});A(K.stuck(g,1));A.equal(K.computer(g,1),null);
 // full games
-let max=0;for(let i=0;i<6000;i++){const n=2+i%3;let prev=null;for(let r=0;r<2;r++){g=K.deal(n,prev);let t=0;while(!g.over){A(++t<2000);const s=g.turn;A(g.hands[s].length);const m=Math.random()<.2&&g.pile?null:K.computer(g,s);A(m?K.play(g,s,m):K.pass(g,s))}max=Math.max(max,t);A.equal(new Set(g.finish).size,n);A.equal(g.hands[g.finish[n-1]].length>0,true);prev={kunkku:g.finish[0],nekke:g.finish[n-1]}}}
+let max=0;for(let i=0;i<6000;i++){const n=2+i%3;let prev=null;for(let r=0;r<2;r++){g=K.deal(n,prev);let t=0;while(!g.over){A(++t<2000);const s=g.turn;A(g.hands[s].length);const m=Math.random()<.2&&g.pile?null:K.computer(g,s);A(m?K.play(g,s,m):K.pass(g,s))}max=Math.max(max,t);A.equal(new Set(g.finish).size,n);A.equal(g.stack.flat().length+g.hands.flat().length,52);A.equal(g.hands[g.finish[n-1]].length>0,true);prev={kunkku:g.finish[0],nekke:g.finish[n-1]}}}
 console.log('ok; longest game',max,'turns');

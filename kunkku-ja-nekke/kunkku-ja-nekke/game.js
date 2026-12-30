@@ -75,7 +75,7 @@ function shown() {
   return {
     id: G.id, phase: G.phase, seq: G.seq, round: G.round,
     seats: G.seats.map((s, i) => ({ id: s.id, name: s.name, bot: !!s.bot, auto: !!s.auto, online: !!s.online, role: s.role || '', wins: s.wins, n: g?.hands[i]?.length ?? 0 })),
-    ...(g && { turn: g.turn, first: g.first, pile: g.pile, old: g.old, said: g.said, finish: g.finish }),
+    ...(g && { turn: g.turn, first: g.first, pile: g.pile, old: g.old, said: g.said, stack: g.stack || [], finish: g.finish }),
   };
 }
 function mySwap(i) {
@@ -132,6 +132,7 @@ function readTable(t) {
     id: String(t.id), phase: ['wait', 'play', 'over'].includes(t.phase) ? t.phase : 'wait', seq: num(t.seq), round: num(t.round), seats,
     turn: ok(t.turn) ? t.turn : -1, first: !!t.first, pile: pile && ok(pile.seat) ? pile : null, old: old && ok(old.seat) ? old : null,
     said: seats.map((_, i) => { const x = t.said?.[i]; return x === 'pass' ? x : Array.isArray(x) ? [num(x[0]), num(x[1])] : null; }),
+    stack: (Array.isArray(t.stack) ? t.stack : []).slice(-52).map(cards).filter(a => a.length),
     finish: (Array.isArray(t.finish) ? t.finish : []).filter(ok), hands: Array.isArray(t.hands) ? t.hands : [],
   };
 }
@@ -204,7 +205,17 @@ function inside(c) {
   return `<i>${rn(r)}<s>${s}</s></i>` + (f && f !== 'A' ? `<svg viewBox="0 0 100 70"><use href="#${f}"/></svg><svg viewBox="0 0 100 70"><use href="#${f}"/></svg>` : `<u>${s}</u>`);
 }
 const card = c => `<div class="card${isRed(c) ? ' red' : ''}" role="img" aria-label="${label(c)}">${inside(c)}</div>`;
-const COAT = ['#2f9bd0', '#f08a24', '#8b5fd6', '#e85d8f'], HAIR = ['#5a2f17', '#e0b04a', '#2b1a1a', '#a8431f'];
+// Four different characters, one for each seat. behind = hair behind the head, top = hair without a hat, face = glasses, beard and so on
+const COAT = ['#2f9bd0', '#f08a24', '#8b5fd6', '#e85d8f'];
+const LOOKS = [
+  { top: '<path d="M29 33q-3-24 21-24 25 0 21 24-3-9-8-12-10 4-26 1-5 3-8 11z" fill="#5a2f17"/><path d="M44 10q3-7 12-6-4 2-4 6z" fill="#5a2f17"/>', behind: '<path d="M29 30h42v9H29z" fill="#5a2f17"/>', face: '' },
+  { top: '<path d="M28 38q-3-29 22-29t22 29q-3-14-12-18-14 9-27 5-4 5-5 13z" fill="#e0b04a"/>', behind: '<path d="M27 32q-6 30 0 38h13V30zM73 32q6 30 0 38H60V30z" fill="#c9962f"/>', face: '<g fill="#fff5" stroke="#2b1020" stroke-width="1.800"><circle cx="42.500" cy="38" r="6.500"/><circle cx="58" cy="38" r="6.500"/><path d="M49 37h2.500" fill="none"/></g>' },
+  { top: '<g fill="#2b1a1a"><circle cx="32" cy="25" r="7"/><circle cx="39" cy="17" r="8"/><circle cx="50" cy="14" r="8"/><circle cx="61" cy="17" r="8"/><circle cx="68" cy="25" r="7"/></g>', behind: '<g fill="#2b1a1a"><circle cx="29" cy="33" r="6"/><circle cx="71" cy="33" r="6"/></g>', face: '<path d="M30 40q0 21 20 22 20-1 20-22-3 7-9 6-11-4-22 0-6 1-9-6z" fill="#2b1a1a"/>' },
+  { top: '<path d="M29 34q-2-25 21-25t21 25q-6-13-21-13t-21 13z" fill="#b5481d"/><circle cx="50" cy="6" r="8" fill="#b5481d"/>', behind: '<path d="M29 30h42v10H29z" fill="#8f3512"/>', face: '<g fill="#c9764a"><circle cx="38" cy="44" r="1"/><circle cx="35" cy="42" r="1"/><circle cx="41" cy="42.500" r="1"/><circle cx="62" cy="44" r="1"/><circle cx="65" cy="42" r="1"/><circle cx="59" cy="42.500" r="1"/></g><circle cx="29.500" cy="47" r="2.200" fill="#ffcf33"/><circle cx="70.500" cy="47" r="2.200" fill="#ffcf33"/>' },
+];
+const ROBE = '<path d="M14 100q0-36 36-36t36 36z" fill="#b3122f"/><path d="M14 100q0-36 36-36-16 10-18 36z" fill="#0003"/><path d="M28 72q22-16 44 0l3 9q-25 13-50 0z" fill="#fff"/><g fill="#2b1020"><circle cx="34" cy="77" r="1.600"/><circle cx="42" cy="81" r="1.600"/><circle cx="58" cy="81" r="1.600"/><circle cx="66" cy="77" r="1.600"/></g>';
+const SCEPTRE = '<path d="M86 98L80 60" stroke="#ffcf33" stroke-width="4" stroke-linecap="round"/><circle cx="79" cy="55" r="6.500" fill="#ffcf33" stroke="#b97a00"/><circle cx="79" cy="55" r="2.600" fill="#2f9bd0"/><circle cx="84" cy="86" r="6" fill="#f7c7a3"/><g fill="#fff6c8"><path class="shine" d="M20 12l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path class="shine" style="animation-delay:-1.1s" d="M85 24l1.500 4.500L91 30l-4.500 1.500L85 36l-1.500-4.500L79 30l4.500-1.500z"/></g>';
+const CLOUD = '<g class="cloudlet"><g class="rain" stroke="#8fc6ea" stroke-width="2" stroke-linecap="round"><path d="M33 8v5"/><path d="M45 9v5" style="animation-delay:-.3s"/><path d="M57 8v5" style="animation-delay:-.55s"/><path d="M68 9v5" style="animation-delay:-.15s"/></g><path d="M28 6q-7-1-6-7 1-6 8-6 3-8 13-7 7-6 14 1 10-2 12 6 8 1 7 8-1 5-7 5z" fill="#77808f"/><path d="M28 6q-7-1-6-7 12 4 54 1-1 6-7 6z" fill="#5b6473"/></g>';
 const link = (x, y, a) => `<ellipse cx="${x}" cy="${y}" rx="6.500" ry="4.200" transform="rotate(${a} ${x} ${y})"/>`;
 function chain(x1, y1, x2, y2) { // heavy links from one point to another
   const n = Math.round(Math.hypot(x2 - x1, y2 - y1) / 8), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
@@ -218,10 +229,10 @@ const STRIPES = `<path d="${SUITPATH}" fill="#f4f1ea"/><path d="M29 70h42l5 5H24
 function avatar(i, role) {
   const hat = { Kunkku: '<path d="M30 27V8l11 9 9-12 9 12 11-9v19q-20-6-40 0z" fill="#ffcf33" stroke="#b97a00" stroke-width="1.500"/><circle cx="50" cy="19" r="3" fill="#cf1436"/>',
     Nekke: '<path d="M30 28V15q20-7 40 0v13q-20-6-40 0z" fill="#f4f1ea"/><path d="M36 13.300l6-1.200v13l-6 1zM47 11.600h6v12.700h-6zM58 12.100l6 1.200v12.800l-6-1z" fill="#33363f"/>',
-    Kansalainen: '<path d="M29 27q1-16 21-16t21 16q-21-7-42 0z" fill="#3c6e91"/><path d="M50 22q16 0 27 7-13 1-27-3z" fill="#28506d"/>' }[role] || `<path d="M30 30q0-19 20-19t20 19q-8-9-20-9t-20 9z" fill="${HAIR[i]}"/>`;
-  const sad = role === 'Nekke', c = COAT[i];
+    Kansalainen: '<path d="M29 27q1-16 21-16t21 16q-21-7-42 0z" fill="#3c6e91"/><path d="M50 22q16 0 27 7-13 1-27-3z" fill="#28506d"/>' }[role] || LOOKS[i].top;
+  const sad = role === 'Nekke', king = role === 'Kunkku', c = COAT[i], look = LOOKS[i];
   const cards = sad ? '' : `<g class="fan"><g stroke="#2b102055"><rect x="37" y="72" width="16" height="23" rx="2" fill="#fffdf7" transform="rotate(-18 45 95)"/><rect x="42" y="70" width="16" height="23" rx="2" fill="#fffdf7"/><rect x="47" y="72" width="16" height="23" rx="2" fill="#fffdf7" transform="rotate(18 55 95)"/></g><circle cx="38" cy="92" r="6" fill="#f7c7a3"/><circle cx="62" cy="92" r="6" fill="#f7c7a3"/></g>`;
-  return `<svg class="av d${i} ${role}" viewBox="0 0 100 100" aria-hidden="true"><g class="bd">${sad ? STRIPES : `<path d="${SUITPATH}" fill="${c}"/>`}<path d="M14 100q0-36 36-36-16 10-18 36z" fill="#0003"/></g><g class="hd"><path d="M43 54h14v12q-7 6-14 0z" fill="#dd9d76"/><ellipse cx="50" cy="38" rx="20" ry="21" fill="#f7c7a3"/><path d="M50 17a20 21 0 0 0 0 42q-13-6-12-21t12-21z" fill="#0001"/><g class="ey"><circle cx="43" cy="38" r="2.500" fill="#2b1020"/><circle cx="58" cy="38" r="2.500" fill="#2b1020"/></g>${sad ? '<path d="M39 32l7-2M62 32l-7-2" stroke="#7a4a30" stroke-width="2" stroke-linecap="round"/>' : ''}<path d="${sad ? 'M43 52q7-6 14 0' : 'M42 47q8 8 16 0'}" stroke="#8a2a33" stroke-width="2.200" fill="none" stroke-linecap="round"/><g class="hat">${hat}</g></g>${sad ? BALL : cards}</svg>`;
+  return `<svg class="av d${i} ${role}" viewBox="0 0 100 100" aria-hidden="true"><g class="bd">${sad ? STRIPES : king ? ROBE : `<path d="${SUITPATH}" fill="${c}"/>`}<path d="M14 100q0-36 36-36-16 10-18 36z" fill="#0003"/></g><g class="hd">${look.behind}<path d="M43 54h14v12q-7 6-14 0z" fill="#dd9d76"/><ellipse cx="50" cy="38" rx="20" ry="21" fill="#f7c7a3"/><path d="M50 17a20 21 0 0 0 0 42q-13-6-12-21t12-21z" fill="#0001"/><g class="ey"><circle cx="43" cy="38" r="2.500" fill="#2b1020"/><circle cx="58" cy="38" r="2.500" fill="#2b1020"/></g>${sad ? '<path d="M39 32l7-2M62 32l-7-2" stroke="#7a4a30" stroke-width="2" stroke-linecap="round"/>' : ''}${look.face}<path d="${sad ? 'M43 52q7-6 14 0' : 'M42 47q8 8 16 0'}" stroke="#8a2a33" stroke-width="2.200" fill="none" stroke-linecap="round"/><g class="hat">${hat}</g></g>${sad ? BALL + CLOUD : cards}${king ? SCEPTRE : ''}</svg>`;
 }
 // where the other players sit, seen from you, clockwise from your left
 const PLACES = { 2: ['top'], 3: ['tl', 'tr'], 4: ['left', 'top', 'right'] }, FROM = { me: [0, 150], top: [0, -130], left: [-190, 0], right: [190, 0], tl: [-170, -120], tr: [170, -120] };
@@ -283,7 +294,7 @@ function status() {
   if (!mine) return a + (v.pile ? `${s.name}’s turn.` : `${s.name} starts again.`);
   return a + (v.pile ? 'Your turn.' : 'You start again with any cards.');
 }
-let lastPile = '';
+let lastPile = [];
 function game() {
   const v = view, mine = v.phase === 'play' && v.turn === v.me && !v.lost, sent = sentSeq === v.seq && !G;
   $('round').textContent = `Round ${v.round}`;
@@ -296,10 +307,20 @@ function game() {
     put('l' + i, `<b>${esc(s.name)}</b><span>${s.n ? `${s.n} card${s.n > 1 ? 's' : ''}` : place(i)}</span><span class="say">${!s.online && !s.bot ? (s.auto ? 'Bot plays' : 'Disconnected') : act || '&nbsp;'}</span>${G && !s.online && !s.bot && !s.auto ? `<button id="auto${i}" data-auto="${i}">Let a bot play</button>` : ''}`);
     react(i, said);
   }
-  const p = v.pile || v.old;
-  put('pile', p ? p.cards.map(card).join('') : '<div class="none"></div>');
-  $('pile').classList.toggle('old', !v.pile && !!v.old);
-  const sig = JSON.stringify(p); if (sig !== lastPile) { lastPile = sig; const [dx, dy] = FROM[p ? spot(p.seat) : 'top']; $('pile').style.setProperty('--dx', dx + 'px'); $('pile').style.setProperty('--dy', dy + 'px'); $('pile').classList.remove('pop'); void $('pile').offsetWidth; $('pile').classList.add('pop'); }
+  // cards already on the table lie where they fell; the newest play comes in on top
+  const p = v.pile || v.old, stack = v.stack || [], spread = (c, a) => ((c * a + 17) % 41) / 20 - 1;
+  put('pile', stack.length ? stack.slice(-14).map((set, i, all) => set.map((c, j) => {
+    const newest = i === all.length - 1, top = newest && v.pile;
+    const [x, y, r] = top ? [(j - (set.length - 1) / 2) * .46, 0, spread(c, 23) * 5 + (j - (set.length - 1) / 2) * 5] : [spread(c, 13) * .78 + (j - (set.length - 1) / 2) * .22, spread(c, 29) * .42, spread(c, 7) * 48];
+    return `<div class="lay${top ? '' : ' past'}${newest ? ' fresh' : ''}" style="--x:${x.toFixed(2)};--y:${y.toFixed(2)};--r:${r.toFixed(0)}deg">${card(c)}</div>`;
+  }).join('')).join('') : '<div class="none"></div>');
+  const here = v.id + ':' + v.round;
+  if (lastPile[0] !== here) lastPile = [here, stack.length];
+  else if (stack.length > lastPile[1]) {
+    lastPile[1] = stack.length; const [dx, dy] = FROM[p ? spot(p.seat) : 'top'], e = $('pile');
+    e.style.setProperty('--dx', dx + 'px'); e.style.setProperty('--dy', dy + 'px'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop');
+    if (swishOn()) Music.swish(stack.at(-1).length);
+  } else $('pile').classList.remove('pop');
   $('status').textContent = status();
   $('mine').classList.toggle('turn', mine);
 
@@ -331,8 +352,21 @@ function pick(c) {
   }
   render();
 }
-const wantMusic = () => store('localStorage', 'kunkku-music') !== false;
-function musicButtons() { for (const b of document.querySelectorAll('[data-music]')) b.setAttribute('aria-pressed', wantMusic()); }
+const tune = () => { const t = store('localStorage', 'kunkku-music'); return t === false ? 'off' : Music.songs[t] ? t : t === 'off' ? t : 'elevator'; };
+const swishOn = () => store('localStorage', 'kunkku-swish') !== false;
+// the two volume sliders: [slider, where it is remembered, what it changes]
+const SLIDERS = [['volume', 'kunkku-volume', v => Music.setVolume(v)], ['effects', 'kunkku-effects', v => Music.setEffects(v)]];
+for (const [id, key, apply] of SLIDERS) {
+  const set = v => { apply(v); $(id).value = v; $(id + 'Now').textContent = v + '%'; }, was = store('localStorage', key);
+  set(Number.isFinite(was) ? Math.min(100, Math.max(0, was)) : 100);
+  $(id).addEventListener('input', e => { const v = +e.target.value; store('localStorage', key, v); set(v); });
+}
+$('effects').addEventListener('change', () => { if (swishOn() && Music.unlock()) Music.swish(1); }); // hear the new level
+function soundButtons() {
+  for (const b of document.querySelectorAll('[data-sound]')) b.setAttribute('aria-pressed', tune() !== 'off');
+  put('tunes', [...Object.entries(Music.songs).map(([id, s]) => [id, s.name]), ['off', 'No music']].map(([id, name]) => `<button id="tune-${id}" data-tune="${id}" aria-pressed="${tune() === id}">${name}</button>`).join(''));
+  $('swish').setAttribute('aria-pressed', swishOn());
+}
 document.addEventListener('visibilitychange', () => Music.hush(document.hidden));
 const DO = {
   bot() { addBot(); changed(); }, start: startRound, leave: () => leave(),
@@ -348,8 +382,11 @@ $('codeForm').addEventListener('submit', e => e.preventDefault());
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const d = b.dataset;
-  if ('music' in d) { store('localStorage', 'kunkku-music', !wantMusic()); musicButtons(); wantMusic() ? Music.start() : Music.stop(); return; }
-  if (wantMusic()) Music.start(); // sound may only begin after a click
+  Music.unlock(); // sound may only begin after a click
+  if ('sound' in d) { soundButtons(); $('sound').showModal(); }
+  if (d.tune) { store('localStorage', 'kunkku-music', d.tune); soundButtons(); }
+  if (b.id === 'swish') { store('localStorage', 'kunkku-swish', !swishOn()); soundButtons(); if (swishOn()) Music.swish(2); }
+  if (tune() === 'off') Music.stop(); else Music.play(tune());
   if (d.c) pick(+d.c);
   else if (d.do) DO[d.do]();
   else if (d.join) join(d.join);
@@ -365,7 +402,7 @@ document.addEventListener('click', e => {
   else if (b.id === 'resume') hostWith(saved());
   else if (b.id === 'leave') { if (Date.now() - sure < 3000) { b.textContent = 'Leave'; sure = 0; leave(); } else { sure = Date.now(); b.textContent = 'Sure?'; setTimeout(() => b.textContent = 'Leave', 3000); } }
 });
-musicButtons();
+soundButtons();
 $('name').value = clean(tab.name ?? store('localStorage', 'kunkku-name') ?? '');
 $('name').addEventListener('input', () => { tab.name = clean($('name').value); saveTab(); store('localStorage', 'kunkku-name', tab.name); });
 

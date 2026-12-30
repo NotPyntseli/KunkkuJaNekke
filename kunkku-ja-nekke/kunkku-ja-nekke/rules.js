@@ -39,6 +39,7 @@ function deal(n, prev, rnd = Math.random) {
   return {
     hands: h, swap, turn,
     first: true,      // the opening turn, which must be twos
+    stack: [],        // every play of the round, oldest first: the cards lying on the table
     pile: null,       // {cards, seat}: what has to be beaten
     old: null,        // the pile that was just cleared
     passes: 0,
@@ -77,6 +78,7 @@ function play(g, seat, cards) {
   if (!g.pile) g.said = g.said.map(() => null);
   g.hands[seat] = g.hands[seat].filter(c => !cards.includes(c));
   g.pile = { cards: sorted(cards), seat };
+  (g.stack ||= []).push(g.pile.cards);
   g.said[seat] = [cards.length, rank(cards[0])];
   g.old = null; g.first = false; g.passes = 0;
   if (!g.hands[seat].length) g.finish.push(seat);
