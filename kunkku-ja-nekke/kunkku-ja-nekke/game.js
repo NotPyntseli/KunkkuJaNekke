@@ -364,9 +364,25 @@ for (const [id, key, apply] of SLIDERS) {
 $('effects').addEventListener('change', () => { if (swishOn() && Music.unlock()) Music.swish(1); }); // hear the new level
 function soundButtons() {
   for (const b of document.querySelectorAll('[data-sound]')) b.setAttribute('aria-pressed', tune() !== 'off');
-  put('tunes', [...Object.entries(Music.songs).map(([id, s]) => [id, s.name]), ['off', 'No music']].map(([id, name]) => `<button id="tune-${id}" data-tune="${id}" aria-pressed="${tune() === id}">${name}</button>`).join(''));
+  put('tunes', [...Object.entries(Music.songs).map(([id, s]) => [id, s.name]), ['off', 'No music']].map(([id, name]) => `<button id="tune-${id}" data-tune="${id}" aria-pressed="${tune() === id}">${esc(name)}</button>`).join(''));
   $('swish').setAttribute('aria-pressed', swishOn());
+  $('ownPick').textContent = Music.songs.own ? 'Change your own music' : 'Add your own music'; $('ownDrop').hidden = !Music.songs.own;
 }
+// the player's own music file, kept in this browser (IndexedDB) and nowhere else
+const ownBox = (mode, act) => new Promise((ok, no) => {
+  const open = indexedDB.open('kunkku', 1); open.onupgradeneeded = () => open.result.createObjectStore('own'); open.onerror = () => no(open.error);
+  open.onsuccess = () => { const db = open.result, tx = db.transaction('own', mode), q = act(tx.objectStore('own')); tx.oncomplete = () => { ok(q.result); db.close(); }; tx.onerror = tx.onabort = () => { no(tx.error); db.close(); }; };
+});
+const ownNote = $('ownNote').textContent;
+$('ownFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (f.size > 25e6) { $('ownNote').textContent = 'That file is too big. The limit is 25 MB.'; return; }
+  const name = f.name.replace(/\.\w+$/, '').slice(0, 40) || 'My music'; $('ownNote').textContent = 'Opening the file…';
+  try { await Music.own(f, name); } catch { $('ownNote').textContent = "This browser can't play that file. Try an MP3."; return; }
+  store('localStorage', 'kunkku-music', 'own'); soundButtons(); Music.play('own'); $('ownNote').textContent = ownNote;
+  try { await ownBox('readwrite', s => s.put({ file: f, name }, 'song')); } catch { $('ownNote').textContent = "It's playing, but this browser won't remember it for next time."; }
+});
+(async () => { try { const o = await ownBox('readonly', s => s.get('song')); if (o && !Music.songs.own) { Music.remember(o.file, o.name); soundButtons(); if (Music.playing && tune() === 'own') Music.play('own'); } } catch {} })();
 document.addEventListener('visibilitychange', () => Music.hush(document.hidden));
 const DO = {
   bot() { addBot(); changed(); }, start: startRound, leave: () => leave(),
@@ -385,6 +401,8 @@ document.addEventListener('click', e => {
   Music.unlock(); // sound may only begin after a click
   if ('sound' in d) { soundButtons(); $('sound').showModal(); }
   if (d.tune) { store('localStorage', 'kunkku-music', d.tune); soundButtons(); }
+  if (b.id === 'ownPick') $('ownFile').click();
+  if (b.id === 'ownDrop') { Music.forget(); soundButtons(); $('ownNote').textContent = ownNote; ownBox('readwrite', s => s.delete('song')).catch(() => {}); }
   if (b.id === 'swish') { store('localStorage', 'kunkku-swish', !swishOn()); soundButtons(); if (swishOn()) Music.swish(2); }
   if (tune() === 'off') Music.stop(); else Music.play(tune());
   if (d.c) pick(+d.c);

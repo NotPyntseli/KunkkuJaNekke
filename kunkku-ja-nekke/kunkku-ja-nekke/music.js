@@ -1,5 +1,6 @@
 'use strict';
 // All the sound in the game, made live with Web Audio, so there are no sound files. The tunes are original.
+// A player can also pick a music file of their own: it plays only in their browser and is never sent anywhere.
 {
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 
@@ -115,9 +116,23 @@ const Music = globalThis.Music = {
     if (now === id || !SONGS[id] || !this.unlock()) return;
     this.stop(); now = id;
     if (!master) { master = ctx.createGain(); master.gain.value = level; master.connect(ctx.destination); }
-    const song = SONGS[id], S = 60 / song.bpm / song.div, k = kit = band(ctx, song, master); let n = 0, next = ctx.currentTime + .12;
+    const song = SONGS[id]; if (song.file) { this.loop(song); return; }
+    const S = 60 / song.bpm / song.div, k = kit = band(ctx, song, master); let n = 0, next = ctx.currentTime + .12;
     const fill = () => { if (next < ctx.currentTime) next = ctx.currentTime + .05; while (next < ctx.currentTime + 1.3) { song.step(ctx, k, n++, next, S); next += S; } };
     fill(); timer = setInterval(fill, 200);
+  },
+  async own(file, name) { // put the player's own file on the list; throws if it is not music this browser can play
+    this.unlock(); const song = { name, file, sound: await ctx.decodeAudioData(await file.arrayBuffer()) };
+    if (now === 'own') this.stop(); SONGS.own = song;
+  },
+  remember(file, name) { SONGS.own = { name, file }; }, // one that was checked on an earlier visit
+  forget() { if (now === 'own') this.stop(); delete SONGS.own; },
+  async loop(song) {
+    try { song.sound ||= await ctx.decodeAudioData(await song.file.arrayBuffer()); } catch { if (now === 'own') now = ''; return; }
+    if (now !== 'own' || SONGS.own !== song || kit) return; // they chose something else meanwhile
+    if (!song.vol) { const d = song.sound.getChannelData(0); let sum = 0, n = 0; for (let i = 0; i < d.length; i += 50, n++) sum += d[i] ** 2; song.vol = Math.min(1, .06 / (Math.sqrt(sum / n) || 1)); } // about as loud as the other tunes
+    const b = ctx.createBufferSource(), g = ctx.createGain(); b.buffer = song.sound; b.loop = true; g.gain.value = song.vol; b.connect(g).connect(master); b.start();
+    kit = { end: () => { g.gain.setTargetAtTime(0, ctx.currentTime, .04); b.stop(ctx.currentTime + .3); } };
   },
   get volume() { return master ? master.gain.value : level; },
   setVolume(percent) { level = (percent / 100) ** 2; if (master) { master.gain.cancelScheduledValues(0); master.gain.setTargetAtTime(level, ctx.currentTime, .03); } }, // squared, because that is how loudness is heard

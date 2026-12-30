@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Kunkku ja nekke, a card game for 2 to 4 players with a normal 52-card deck, with an online multiplayer mode a single-player mode against bots and achievements to collect. Online, one person opens a table and others join from the same link. Everyone races to get rid of their cards by playing higher sets. The menu shows an animated city at sunset with a king, citizens and a jester. Burgundy card table with illustrated court cards, animated players seated around a table and a choice of music from elevator bossa to a rock riff. Similar to President, Scum or Daifugo.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="style.css?v=8304ff25">
+<link rel="stylesheet" href="style.css?v=89d983b7">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -68,6 +68,7 @@
 <dialog id="sound">
   <header><h2>Music and sounds</h2><span class="sp"></span><form method="dialog"><button>Close</button></form></header>
   <div id="tunes" role="group" aria-label="Music"></div>
+  <div id="mine"><button id="ownPick">Add your own music</button><button id="ownDrop" hidden>Remove it</button><input id="ownFile" type="file" accept="audio/*" hidden><p id="ownNote" role="status">Pick a music file from your device. Only you hear it, and it stays in this browser.</p></div>
   <div class="vol"><label for="volume">Music volume</label><output id="volumeNow" for="volume"></output><input id="volume" type="range" min="0" max="100" step="5"></div>
   <button id="swish" aria-pressed="true">Card sounds</button>
   <div class="vol"><label for="effects">Card sound volume</label><output id="effectsNow" for="effects"></output><input id="effects" type="range" min="0" max="100" step="5"></div>
@@ -96,8 +97,8 @@
 <script src="rules.js?v=0ec48d8a"></script>
 <script src="progress.js?v=59851d37"></script>
 <script src="scene.js?v=80b1acf4"></script>
-<script src="music.js?v=506572ea"></script>
+<script src="music.js?v=a930b219"></script>
 <script src="net.js?v=587dcb6a"></script>
-<script src="game.js?v=f0d7dfbd"></script>
+<script src="game.js?v=df861274"></script>
 </body>
 </html>

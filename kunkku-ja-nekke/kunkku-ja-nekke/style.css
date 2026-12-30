@@ -146,7 +146,8 @@ dialog ul{padding-left:20px;margin:14px 0 18px;display:grid;gap:8px}
 #sound{max-width:420px;padding:0;background:var(--deep);color:#fff}
 #tunes{display:grid;gap:8px;padding:16px 18px 8px}#swish{display:block;width:calc(100% - 36px);margin:8px 18px 0}.vol:last-child{padding-bottom:16px}
 .vol{display:grid;grid-template-columns:1fr auto;padding:8px 18px;font-weight:600}.vol input{grid-column:1/-1;height:44px;padding:0;border:0;background:none;accent-color:var(--gold);cursor:pointer}
-#tunes button,#swish{text-align:left;display:flex;justify-content:space-between}
+#mine{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 8px}#mine p{flex-basis:100%;margin:0;font-size:.875rem}
+#tunes button{overflow-wrap:anywhere}#tunes button,#swish{text-align:left;display:flex;justify-content:space-between}
 #tunes button::after,#swish::after{content:"Off";font-weight:400}#tunes button::after{content:""}
 #tunes [aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}#tunes [data-tune]:not([data-tune=off])[aria-pressed=true]::after{content:"Playing"}
 #swish[aria-pressed=true]::after{content:"On"}
