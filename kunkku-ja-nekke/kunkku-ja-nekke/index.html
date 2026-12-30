@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kunkku ja nekke</title>
+<meta name="claude:search" content="Kunkku ja nekke, a card game for 2 to 4 players with a normal 52-card deck, with an online multiplayer mode a single-player mode against bots and achievements to collect. Online, one person opens a table and others join from the same link. Everyone races to get rid of their cards by playing higher sets. The menu shows an animated city at sunset with a king, citizens and a jester. Burgundy card table with illustrated court cards, animated players seated around a table and quiet elevator music. Similar to President, Scum or Daifugo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="robe"><path d="M8 70V58q4-16 26-18h32q22 2 26 18v12z" fill="var(--c)"/><path d="M34 40h32L50 70z" fill="#ffcf33"/><path d="M42 40h16l-8 18z" fill="#fff"/><path d="M8 70V58q4-16 26-18L24 70z" fill="#0003"/><circle cx="50" cy="64" r="3" fill="var(--c)"/></g>
+  <g id="face"><path d="M44 34h12v9q-6 5-12 0z" fill="#e2a27c"/><ellipse cx="50" cy="26" rx="13" ry="14" fill="#f7c7a3"/><path d="M50 12a13 14 0 0 0 0 28q-8-6-7-15t7-13z" fill="#0001"/><circle cx="45" cy="26" r="1.7" fill="#2b1020"/><circle cx="56" cy="26" r="1.7" fill="#2b1020"/><path d="M50.500 26l2 5h-3" fill="none" stroke="#c57f59" stroke-width="1.300"/></g>
+  <symbol id="J" viewBox="0 0 100 70"><use href="#robe"/><path d="M35 18q-3 16 3 22l5-1-3-20zM65 18q3 16-3 22l-5-1 3-20z" fill="#c9762b"/><use href="#face"/><path d="M46 34q4 3 8 0" stroke="#a33" stroke-width="1.600" fill="none"/><path d="M33 17q2-13 20-13 14 0 15 12-18-5-35 1z" fill="var(--c)"/><path d="M62 8Q76-2 84 9q-9-2-17 5z" fill="#ffcf33"/></symbol>
+  <symbol id="Q" viewBox="0 0 100 70"><path d="M34 20q-9 26-3 34h38q6-8-3-34-16-16-32 0z" fill="#7a3a1c"/><use href="#robe"/><use href="#face"/><path d="M46 33q4 5 8 0-4-1.500-8 0z" fill="#c8102e"/><path d="M37 21q1-10 13-10t13 10q-13-9-26 0z" fill="#7a3a1c"/><path d="M36 14l1-11 7 6 6-8 6 8 7-6 1 11q-14-5-28 0z" fill="#ffcf33" stroke="#b97a00" stroke-width=".8"/><circle cx="50" cy="9" r="2" fill="var(--c)"/></symbol>
+  <symbol id="K" viewBox="0 0 100 70"><use href="#robe"/><use href="#face"/><path d="M36 25q0 26 14 28 14-2 14-28-3 7-8 6-6-3-12 0-5 1-8-6z" fill="#ece2d6"/><path d="M46 35q4 3 8 0" stroke="#a33" stroke-width="1.600" fill="none"/><path d="M34 16V1l8 7 8-8 8 8 8-7v15q-16-5-32 0z" fill="#ffcf33" stroke="#b97a00" stroke-width=".8"/><path d="M34 16q16-5 32 0v-4q-16-5-32 0z" fill="var(--c)"/></symbol>
+</defs></svg>
+
+<section id="home">
+  <div id="scene" role="img" aria-label="A city at sunset. A king waves to cheering citizens while a jester balances a tall pile of cards."></div>
+  <div class="intro">
+    <h1>Kunkku ja nekke</h1>
+    <p id="pitch">Get rid of your cards before everyone else. The winner becomes Kunkku, the last one holding cards is Nekke, and next round the Nekke pays with their three best cards.</p>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="14" autocomplete="off" placeholder="Name at the table">
+    <div class="seg" role="group" aria-label="Game mode"><button id="modeOnline" data-mode="online">With friends</button><button id="modeSolo" data-mode="solo">Against bots</button></div>
+    <div id="online">
+      <button id="open" class="main" disabled>Open a table</button>
+      <p id="net" role="status">Connecting…</p>
+      <div id="tables"></div>
+      <form id="codeForm" hidden><label for="code">Or join with a friend’s code</label><div class="pair"><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="6 letters or numbers"><button id="joinCode">Join</button></div></form>
+    </div>
+    <div id="solo">
+      <p class="lab" id="botlab">Number of bots</p>
+      <div class="seg" role="group" aria-labelledby="botlab"><button data-bots="1">1</button><button data-bots="2">2</button><button data-bots="3" aria-pressed="true">3</button></div>
+      <button id="deal" class="main">Deal the cards</button>
+    </div>
+    <div class="row"><button id="resume" hidden>Continue your last table</button><button data-open="awards">Achievements <span data-done></span></button><button data-rules>Rules</button><button id="music0" class="note" data-music aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="6.500" cy="17.500" rx="3.200" ry="2.600" fill="currentColor"/><ellipse cx="17.500" cy="15.500" rx="3.200" ry="2.600" fill="currentColor"/><path class="off" d="M3 3l18 18" stroke="var(--gold)" stroke-width="2.600"/></svg></button></div>
+  </div>
+</section>
+
+<section id="wait" hidden>
+  <h2 id="waitTitle"></h2>
+  <div id="seats"></div>
+  <div id="invite"><p>Friends join by opening this same page. Share it with them from the Share button, then they pick your table from the list. They need to be signed in to a Claude account.</p></div>
+  <div class="row" id="waitButtons"></div>
+</section>
+
+<section id="game" hidden>
+  <header><b id="round"></b><span class="sp"></span><button id="music1" class="note" data-music aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="6.500" cy="17.500" rx="3.200" ry="2.600" fill="currentColor"/><ellipse cx="17.500" cy="15.500" rx="3.200" ry="2.600" fill="currentColor"/><path class="off" d="M3 3l18 18" stroke="var(--gold)" stroke-width="2.600"/></svg></button><button data-rules>Rules</button><button id="leave">Leave</button></header>
+  <div id="board">
+    <div id="table"></div>
+    <div id="pile"></div>
+    <div class="who" id="p0"><div id="a0"></div><div class="t" id="l0"></div></div>
+    <div class="who" id="p1"><div id="a1"></div><div class="t" id="l1"></div></div>
+    <div class="who" id="p2"><div id="a2"></div><div class="t" id="l2"></div></div>
+    <div class="who" id="p3"><div id="a3"></div><div class="t" id="l3"></div></div>
+  </div>
+  <div id="mine">
+    <div class="say2"><p id="status" role="status"></p><p id="hint"></p></div>
+    <div id="act"></div>
+    <div id="hand" role="group" aria-label="Your cards"></div>
+  </div>
+  <div id="end" hidden></div>
+</section>
+
+<dialog id="awards">
+  <header><h2>Achievements</h2><span class="sp"></span><b data-done></b><form method="dialog"><button>Close</button></form></header>
+  <ul id="awardList"></ul>
+</dialog>
+<div id="toasts" role="status" popover="manual"></div>
+
+<dialog id="rules">
+  <h2>Rules</h2>
+  <ul>
+    <li>The deck is dealt equally. With 3 players the one who starts gets 18 cards and the others 17.</li>
+    <li>Whoever has the 2 of clubs starts and may play other twos with it.</li>
+    <li>A turn is one or more cards of the same number. You must beat the last turn with a higher number and at least as many cards, or pass.</li>
+    <li>If nothing in your hand can be played, you pass automatically. After a pass you can still play when the turn comes back to you.</li>
+    <li>When everyone else passes, the last one to play starts again with any cards.</li>
+    <li>Aces are highest (14). Nobody can beat them, so the turn comes straight back to you.</li>
+    <li>If you run out of cards on a turn nobody beats, the next player with cards starts again.</li>
+    <li>First one out is Kunkku. The last one with cards is Nekke. Anyone between them is Kansalainen.</li>
+    <li>Before the next round, the Nekke gives their 3 highest cards to the Kunkku and the Kunkku gives their 3 lowest to the Nekke. The game does this for you.</li>
+  </ul>
+  <form method="dialog"><button class="main">Close</button></form>
+</dialog>
+<script src="rules.js"></script>
+<script src="progress.js"></script>
+<script src="scene.js"></script>
+<script src="music.js"></script>
+<script src="net.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
