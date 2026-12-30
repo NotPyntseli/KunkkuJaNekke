@@ -67,7 +67,7 @@ function hostUpdate() {
   publish(table);
   clearTimeout(timer);
   const s = G.g?.turn, seat = G.phase === 'play' && G.seats[s];
-  if (seat && K.stuck(G.g, s)) { const seq = G.seq; timer = setTimeout(() => { if (G?.seq === seq) act(s, null); }, 1100); }
+  if (seat && (G.solo ? K.stuck : K.short)(G.g, s)) { const seq = G.seq; timer = setTimeout(() => { if (G?.seq === seq) act(s, null); }, 1100); }
   else if (seat && (seat.bot || seat.auto)) { const seq = G.seq; timer = setTimeout(() => { if (G?.seq === seq) act(s, K.computer(G.g, s)); }, G.g.first && G.g.swap && !calm.matches ? 1300 + SWAPTIME : 1300); }
 }
 function shown() {
@@ -351,12 +351,12 @@ function game() {
   $('mine').classList.toggle('turn', mine);
 
   const g = { first: v.first, pile: v.pile };
-  const opts = mine ? K.options(g, v.hand).flat() : v.hand, bad = picked.length ? K.problem(g, v.hand, picked) : '', stuck = mine && !!v.pile && !opts.length;
+  const opts = mine ? K.options(g, v.hand).flat() : v.hand, bad = picked.length ? K.problem(g, v.hand, picked) : '', nothing = mine && !!v.pile && !opts.length, few = nothing && v.pile.cards.length > v.hand.length, stuck = G?.solo ? nothing : few; // stuck = passes by itself
   autoplay(mine && !stuck && !sent);
   put('act', v.phase === 'play' ? `<button id="autoplay" data-do="autoplay" aria-pressed="${!!tab.auto}">Autoplay</button><button id="pass" data-do="pass" ${mine && v.pile && !stuck && !sent ? '' : 'disabled'}>Pass</button><button id="play" class="main" data-do="play" ${mine && picked.length && !bad && !sent ? '' : 'disabled'}>Play${picked.length ? ' ' + picked.length : ''}</button>` : '');
   const w = v.swap, list = a => a.map(c => rn(K.rank(c)) + SUIT[K.suit(c)] + '\uFE0E').join(' ');
   const king = v.seats.find(s => s.role === 'Kunkku'), last = v.seats.find(s => s.role === 'Nekke');
-  $('hint').textContent = bad || (tab.auto && v.hand.length && !v.first ? 'Autoplay is on: the bot makes your moves. Press Autoplay to take over.' : '') || (!w && v.first && king && last ? `${last.name} and ${king.name} swapped ${K.RULES.swap} cards.` : w && v.first ? `You gave ${w.who} ${list(w.gave)} and got ${list(w.got)}.` : stuck ? 'Nothing in your hand beats this, so you pass automatically.' : mine && v.pile ? `Beat ${v.pile.cards.length} × ${rn(K.rank(v.pile.cards[0]))}: a higher number, at least ${v.pile.cards.length} card${v.pile.cards.length > 1 ? 's' : ''}.` : '');
+  $('hint').textContent = bad || (tab.auto && v.hand.length && !v.first ? 'Autoplay is on: the bot makes your moves. Press Autoplay to take over.' : '') || (!w && v.first && king && last ? `${last.name} and ${king.name} swapped ${K.RULES.swap} cards.` : w && v.first ? `You gave ${w.who} ${list(w.gave)} and got ${list(w.got)}.` : few ? `You have fewer than ${v.pile.cards.length} cards, so you pass automatically.` : stuck ? 'Nothing in your hand beats this, so you pass automatically.' : nothing && !sent ? 'Nothing in your hand beats this. Press Pass.' : mine && v.pile ? `Beat ${v.pile.cards.length} × ${rn(K.rank(v.pile.cards[0]))}: a higher number, at least ${v.pile.cards.length} card${v.pile.cards.length > 1 ? 's' : ''}.` : '');
   put('hand', v.hand.map((c, i) => `<button id="c${c}" data-c="${c}" aria-label="${label(c)}" aria-pressed="${picked.includes(c)}" class="card${isRed(c) ? ' red' : ''}${picked.includes(c) ? ' on' : ''}${opts.includes(c) ? '' : ' dim'}${i && K.rank(c) !== K.rank(v.hand[i - 1]) ? ' gap' : ''}${w && v.first && w.got.includes(c) ? ' new' : ''}">${inside(c)}</button>`).join(''));
 
   showSwap(here); // last, when everyone is in their final place

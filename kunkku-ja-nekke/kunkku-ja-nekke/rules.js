@@ -103,8 +103,11 @@ function groups(hand) {
 }
 const options = (g, hand) => groups(hand).filter(x => !problem(g, hand, x));
 
-// Nothing in this seat's hand can be played, so the turn passes by itself.
+// Nothing in this seat's hand can be played. Against bots the turn then passes by itself; with friends only when short().
 const stuck = (g, seat) => !g.over && !!g.pile && !options(g, g.hands[seat]).length;
+
+// More cards were played than this seat has left, so it cannot answer. Everyone can see that from the card counts.
+const short = (g, seat) => !g.over && !!g.pile && g.pile.cards.length > g.hands[seat].length;
 
 // The bots: always the least valuable cards that work, and no more of them than needed.
 // When they start a pile they put down everything they have of their lowest number. null = pass.
@@ -114,5 +117,5 @@ function computer(g, seat) {
   return g.pile && low.length < g.hands[seat].length ? low.slice(0, g.pile.cards.length) : low;
 }
 
-globalThis.Kunkku = { RULES, TWO_OF_CLUBS, ACE, rank, suit, sorted, deal, problem, play, pass, options, stuck, computer };
+globalThis.Kunkku = { RULES, TWO_OF_CLUBS, ACE, rank, suit, sorted, deal, problem, play, pass, options, stuck, short, computer };
 }
