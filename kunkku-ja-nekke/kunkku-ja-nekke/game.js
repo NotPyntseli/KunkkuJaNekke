@@ -186,7 +186,7 @@ function setView(v) {
 function leave(why = '') {
   if (G && !G.solo && room) room.presence({ table: null }).catch(() => {});
   clearTimeout(timer); job++; gJob++; G = null; view = null; hostBy = undefined; note = why; lastSig = ''; picked = [];
-  tab.want = null; tab.host = false; saveTab();
+  tab.want = null; tab.host = false; tab.auto = false; saveTab(); clearTimeout(autoTimer); autoAt = '';
   room?.presence({ want: null, move: null }).catch(() => {});
   room?.close?.();
   render();
@@ -352,10 +352,11 @@ function game() {
 
   const g = { first: v.first, pile: v.pile };
   const opts = mine ? K.options(g, v.hand).flat() : v.hand, bad = picked.length ? K.problem(g, v.hand, picked) : '', stuck = mine && !!v.pile && !opts.length;
-  put('act', v.phase === 'play' ? `<button id="pass" data-do="pass" ${mine && v.pile && !stuck && !sent ? '' : 'disabled'}>Pass</button><button id="play" class="main" data-do="play" ${mine && picked.length && !bad && !sent ? '' : 'disabled'}>Play${picked.length ? ' ' + picked.length : ''}</button>` : '');
+  autoplay(mine && !stuck && !sent);
+  put('act', v.phase === 'play' ? `<button id="autoplay" data-do="autoplay" aria-pressed="${!!tab.auto}">Autoplay</button><button id="pass" data-do="pass" ${mine && v.pile && !stuck && !sent ? '' : 'disabled'}>Pass</button><button id="play" class="main" data-do="play" ${mine && picked.length && !bad && !sent ? '' : 'disabled'}>Play${picked.length ? ' ' + picked.length : ''}</button>` : '');
   const w = v.swap, list = a => a.map(c => rn(K.rank(c)) + SUIT[K.suit(c)] + '\uFE0E').join(' ');
   const king = v.seats.find(s => s.role === 'Kunkku'), last = v.seats.find(s => s.role === 'Nekke');
-  $('hint').textContent = bad || (!w && v.first && king && last ? `${last.name} and ${king.name} swapped ${K.RULES.swap} cards.` : w && v.first ? `You gave ${w.who} ${list(w.gave)} and got ${list(w.got)}.` : stuck ? 'Nothing in your hand beats this, so you pass automatically.' : mine && v.pile ? `Beat ${v.pile.cards.length} × ${rn(K.rank(v.pile.cards[0]))}: a higher number, at least ${v.pile.cards.length} card${v.pile.cards.length > 1 ? 's' : ''}.` : '');
+  $('hint').textContent = bad || (tab.auto && v.hand.length && !v.first ? 'Autoplay is on: the bot makes your moves. Press Autoplay to take over.' : '') || (!w && v.first && king && last ? `${last.name} and ${king.name} swapped ${K.RULES.swap} cards.` : w && v.first ? `You gave ${w.who} ${list(w.gave)} and got ${list(w.got)}.` : stuck ? 'Nothing in your hand beats this, so you pass automatically.' : mine && v.pile ? `Beat ${v.pile.cards.length} × ${rn(K.rank(v.pile.cards[0]))}: a higher number, at least ${v.pile.cards.length} card${v.pile.cards.length > 1 ? 's' : ''}.` : '');
   put('hand', v.hand.map((c, i) => `<button id="c${c}" data-c="${c}" aria-label="${label(c)}" aria-pressed="${picked.includes(c)}" class="card${isRed(c) ? ' red' : ''}${picked.includes(c) ? ' on' : ''}${opts.includes(c) ? '' : ' dim'}${i && K.rank(c) !== K.rank(v.hand[i - 1]) ? ' gap' : ''}${w && v.first && w.got.includes(c) ? ' new' : ''}">${inside(c)}</button>`).join(''));
 
   showSwap(here); // last, when everyone is in their final place
@@ -366,6 +367,18 @@ function game() {
       (v.lost ? '<p>Lost contact with the host. Waiting for them to come back.</p>' : G ? `<div class="row"><button id="again" class="main" data-do="start">Next round</button>${G.solo ? '' : '<button id="change" data-do="change">Change players</button>'}<button id="quit" data-do="leave">Leave</button></div>`
         : `<p>Waiting for ${esc(v.seats[0].name)} to deal the next round.</p><button id="quit" data-do="leave">Leave</button>`));
   }
+}
+
+// Autoplay: this page makes its own player's moves the way the bots do, until it is switched off.
+let autoAt = '', autoTimer = 0;
+function autoplay(can) {
+  const v = view, at = tab.auto && can ? v.id + ':' + v.seq : '';
+  if (at === autoAt) return;
+  autoAt = at; clearTimeout(autoTimer);
+  if (at) autoTimer = setTimeout(() => {
+    if (!view || !tab.auto || view.id + ':' + view.seq !== at) return;
+    autoAt = ''; move(K.computer({ first: view.first, pile: view.pile, hands: { [view.me]: view.hand } }, view.me));
+  }, v.first && v.seats.some(s => s.role === 'Nekke') && !calm.matches ? 1300 + SWAPTIME : 1300);
 }
 
 /* ---------- input ---------- */
@@ -415,6 +428,7 @@ document.addEventListener('visibilitychange', () => Music.hush(document.hidden))
 const DO = {
   bot() { addBot(); changed(); }, start: startRound, leave: () => leave(),
   change() { G.phase = 'wait'; G.prev = null; G.g = null; G.seats = G.seats.filter((s, i) => !i || s.bot || s.online); G.seats.forEach(s => { s.role = ''; s.auto = false; }); changed(); },
+  autoplay() { tab.auto = !tab.auto; saveTab(); picked = []; render(); },
   pass: () => move(null), play: () => move([...picked]),
 };
 let sure = 0;

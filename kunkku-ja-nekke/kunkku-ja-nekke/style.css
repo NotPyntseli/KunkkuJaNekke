@@ -89,7 +89,7 @@ header button{padding:4px 14px}
 #status{font-weight:600;font-size:18px;line-height:1.3}
 #hint{font-size:14px;line-height:1.4;color:#ffe3ea}
 /* pinned to the bottom of the window, so the buttons never move */
-#act{grid-area:act;align-self:end;position:sticky;bottom:16px;z-index:3;display:flex;gap:10px;width:230px}#act button{flex:1;padding:8px 4px;min-height:56px}
+#act{grid-area:act;align-self:end;position:sticky;bottom:16px;z-index:3;display:flex;gap:10px;width:350px}#act button{flex:1;padding:8px 4px;min-height:56px}#autoplay[aria-pressed=true]{background:#1fa34f;border-color:#1fa34f;color:#fff}
 #hand{grid-area:hand;min-height:97px;display:flex;flex-wrap:wrap;justify-content:center;padding:14px 26px 0 0;row-gap:10px}
 #hand .card{margin-right:-26px;transition:transform .12s}
 #hand .card.gap{margin-left:10px}
