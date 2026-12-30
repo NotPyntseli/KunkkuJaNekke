@@ -68,7 +68,7 @@ function hostUpdate() {
   clearTimeout(timer);
   const s = G.g?.turn, seat = G.phase === 'play' && G.seats[s];
   if (seat && K.stuck(G.g, s)) { const seq = G.seq; timer = setTimeout(() => { if (G?.seq === seq) act(s, null); }, 1100); }
-  else if (seat && (seat.bot || seat.auto)) { const seq = G.seq; timer = setTimeout(() => { if (G?.seq === seq) act(s, K.computer(G.g, s)); }, 1300); }
+  else if (seat && (seat.bot || seat.auto)) { const seq = G.seq; timer = setTimeout(() => { if (G?.seq === seq) act(s, K.computer(G.g, s)); }, G.g.first && G.g.swap && !calm.matches ? 1300 + SWAPTIME : 1300); }
 }
 function shown() {
   const g = G.g;
@@ -237,6 +237,31 @@ function avatar(i, role) {
 // where the other players sit, seen from you, clockwise from your left
 const PLACES = { 2: ['top'], 3: ['tl', 'tr'], 4: ['left', 'top', 'right'] }, FROM = { me: [0, 150], top: [0, -130], left: [-190, 0], right: [190, 0], tl: [-170, -120], tr: [170, -120] };
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const SWAPTIME = 2600;
+// Before a round the Nekke's 3 cards fly to the Kunkku, then 3 fly back. Only those two see the faces:
+// nobody else's page is even told which cards they were, so it draws backs.
+let swapped = '';
+function showSwap(here) {
+  const v = view, up = v.seats.findIndex(s => s.role === 'Kunkku'), down = v.seats.findIndex(s => s.role === 'Nekke');
+  if (swapped === here) return;
+  $('swap').replaceChildren();
+  if (v.phase !== 'play' || !v.first || up < 0 || down < 0) return;
+  swapped = here; if (calm.matches) return;
+  const box = $('board').getBoundingClientRect(), at = i => { const b = $('a' + i).getBoundingClientRect(); return [b.left + b.width / 2 - box.left, b.top + b.height / 2 - box.top]; };
+  const w = v.swap, faces = to => !w ? [] : to === v.me ? w.got : w.gave;
+  [[down, up, 200], [up, down, 1350]].forEach(([from, to, wait]) => {
+    const [ax, ay] = at(from), [bx, by] = at(to), far = Math.hypot(bx - ax, by - ay) || 1, nx = (ay - by) / far, ny = (bx - ax) / far;
+    for (let j = 0; j < K.RULES.swap; j++) {
+      const e = document.createElement('div'), c = faces(to)[j], off = (j - 1) * 34;
+      e.innerHTML = c === undefined ? '<div class="card back"></div>' : card(c);
+      // halfway they fan out next to each other, so the two who swap can read them
+      const mx = (ax + bx) * .3 + box.width * .2 + nx * off, my = (ay + by) * .3 + box.height * .2 + ny * off, pos = (x, y, r, z) => `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${r}deg) scale(${z})`;
+      $('swap').append(e);
+      e.animate([{ transform: pos(ax, ay, -30, .4), opacity: 0 }, { opacity: 1, offset: .12 }, { transform: pos(mx, my, (j - 1) * 8, 1), opacity: 1, offset: .4 }, { transform: pos(mx, my, (j - 1) * 8, 1), opacity: 1, offset: .68 }, { opacity: 1, offset: .9 }, { transform: pos(bx, by, 25, .4), opacity: 0 }], { duration: 1150, delay: wait + j * 60, easing: 'ease-in-out', fill: 'both' }).onfinish = () => e.remove();
+    }
+    setTimeout(() => { if (swapped === here && view && swishOn()) Music.swish(K.RULES.swap); }, wait);
+  });
+}
 let lastSaid = [];
 function react(i, said) { // a hop when someone plays, a shake of the head when they pass
   const k = JSON.stringify(said); if (lastSaid[i] === k) return; lastSaid[i] = k;
@@ -328,9 +353,11 @@ function game() {
   const opts = mine ? K.options(g, v.hand).flat() : v.hand, bad = picked.length ? K.problem(g, v.hand, picked) : '', stuck = mine && !!v.pile && !opts.length;
   put('act', v.hand.length && v.phase === 'play' ? `<button id="pass" data-do="pass" ${mine && v.pile && !stuck && !sent ? '' : 'disabled'}>Pass</button><button id="play" class="main" data-do="play" ${mine && picked.length && !bad && !sent ? '' : 'disabled'}>Play${picked.length ? ' ' + picked.length : ''}</button>` : '');
   const w = v.swap, list = a => a.map(c => rn(K.rank(c)) + SUIT[K.suit(c)] + '\uFE0E').join(' ');
-  $('hint').textContent = bad || (w && v.first ? `You gave ${w.who} ${list(w.gave)} and got ${list(w.got)}.` : stuck ? 'Nothing in your hand beats this, so you pass automatically.' : mine && v.pile ? `Beat ${v.pile.cards.length} × ${rn(K.rank(v.pile.cards[0]))}: a higher number, at least ${v.pile.cards.length} card${v.pile.cards.length > 1 ? 's' : ''}.` : '');
+  const king = v.seats.find(s => s.role === 'Kunkku'), last = v.seats.find(s => s.role === 'Nekke');
+  $('hint').textContent = bad || (!w && v.first && king && last ? `${last.name} and ${king.name} swapped ${K.RULES.swap} cards.` : w && v.first ? `You gave ${w.who} ${list(w.gave)} and got ${list(w.got)}.` : stuck ? 'Nothing in your hand beats this, so you pass automatically.' : mine && v.pile ? `Beat ${v.pile.cards.length} × ${rn(K.rank(v.pile.cards[0]))}: a higher number, at least ${v.pile.cards.length} card${v.pile.cards.length > 1 ? 's' : ''}.` : '');
   put('hand', v.hand.map((c, i) => `<button id="c${c}" data-c="${c}" aria-label="${label(c)}" aria-pressed="${picked.includes(c)}" class="card${isRed(c) ? ' red' : ''}${picked.includes(c) ? ' on' : ''}${opts.includes(c) ? '' : ' dim'}${i && K.rank(c) !== K.rank(v.hand[i - 1]) ? ' gap' : ''}${w && v.first && w.got.includes(c) ? ' new' : ''}">${inside(c)}</button>`).join(''));
 
+  showSwap(here); // last, when everyone is in their final place
   const over = v.phase === 'over'; $('end').hidden = !over;
   if (over) {
     const f = v.finish, title = f[0] === v.me ? 'You are Kunkku!' : f.at(-1) === v.me ? 'You are Nekke' : `${v.seats[f[0]]?.name} is Kunkku`;
@@ -390,9 +417,24 @@ const DO = {
   pass: () => move(null), play: () => move([...picked]),
 };
 let sure = 0;
+// joining a friend's table always asks for a name first (filled in with the last one used)
+let afterName = null;
+function askName(button, then) {
+  afterName = then; $('askGo').textContent = button; $('askName').value = clean($('name').value);
+  if (!$('ask').open) $('ask').showModal();
+  $('askName').focus(); $('askName').select();
+}
+$('askForm').addEventListener('submit', e => {
+  const n = clean($('askName').value), then = afterName;
+  if (!n) { e.preventDefault(); $('askName').value = ''; $('askName').reportValidity(); return; }
+  setName(n); $('name').value = n; afterName = null; then?.();
+});
+const askJoin = id => askName('Join the table', () => {
+  if (room) join(id); else if (room === null) { tab.want = id; tab.host = false; saveTab(); note = 'Joining…'; render(); } // connect() goes on from here
+});
 function joinCode() {
   const c = $('code').value.trim().toUpperCase();
-  if (Direct.isCode(c)) join(c); else { note = 'A code has 6 letters or numbers.'; render(); }
+  if (Direct.isCode(c)) askJoin(c); else { note = 'A code has 6 letters or numbers.'; render(); }
 }
 $('codeForm').addEventListener('submit', e => e.preventDefault());
 document.addEventListener('click', e => {
@@ -407,7 +449,8 @@ document.addEventListener('click', e => {
   if (tune() === 'off') Music.stop(); else Music.play(tune());
   if (d.c) pick(+d.c);
   else if (d.do) DO[d.do]();
-  else if (d.join) join(d.join);
+  else if (d.join) askJoin(d.join);
+  else if (b.id === 'askNo') $('ask').close();
   else if (d.kick) { G.kicked = [...(G.kicked || []), G.seats[d.kick].id]; G.seats.splice(+d.kick, 1); changed(); }
   else if (d.auto) { G.seats[d.auto].auto = true; changed(); }
   else if (d.mode) { tab.mode = d.mode; saveTab(); if (tab.want) leave(); else render(); }
@@ -415,14 +458,15 @@ document.addEventListener('click', e => {
   else if ('rules' in d) $('rules').showModal();
   else if (b.id === 'copy') { const said = t => { b.textContent = t; setTimeout(() => { b.textContent = 'Copy'; }, 2000); }; $('link').select(); (navigator.clipboard?.writeText($('link').value) ?? Promise.reject()).then(() => said('Copied'), () => said('Press Ctrl+C')); }
   else if (b.id === 'joinCode') joinCode();
-  else if (b.id === 'open') hostWith(openTable());
+  else if (b.id === 'open') { if (clean($('name').value)) hostWith(openTable()); else askName('Open the table', () => hostWith(openTable())); }
   else if (b.id === 'deal') { const t = openTable(); G = t; for (let i = 0; i < bots; i++) addBot(); hostWith(t); startRound(); }
   else if (b.id === 'resume') hostWith(saved());
   else if (b.id === 'leave') { if (Date.now() - sure < 3000) { b.textContent = 'Leave'; sure = 0; leave(); } else { sure = Date.now(); b.textContent = 'Sure?'; setTimeout(() => b.textContent = 'Leave', 3000); } }
 });
 soundButtons();
 $('name').value = clean(tab.name ?? store('localStorage', 'kunkku-name') ?? '');
-$('name').addEventListener('input', () => { tab.name = clean($('name').value); saveTab(); store('localStorage', 'kunkku-name', tab.name); });
+function setName(n) { tab.name = n; saveTab(); store('localStorage', 'kunkku-name', n); }
+$('name').addEventListener('input', () => setName(clean($('name').value)));
 
 /* ---------- start ---------- */
 render();
@@ -446,7 +490,7 @@ async function connect() {
   room = r; started = true;
   if (G) { if (!G.solo) room.open?.(G.id); hostSync(); hostUpdate(); } else if (tab.want) join(tab.want); else render();
 }
-const invited = () => { const c = location.hash.slice(1).toUpperCase(); if (!self.claude?.use && Direct.isCode(c) && !view && !tab.want) { $('code').value = c; tab.mode = 'online'; note = 'You are invited to a table. Write your name and press Join.'; render(); } };
+const invited = () => { const c = location.hash.slice(1).toUpperCase(); if (!self.claude?.use && Direct.isCode(c) && !view && !tab.want) { $('code').value = c; tab.mode = 'online'; note = 'You are invited to a table. Press Join to sit down.'; render(); askJoin(c); } };
 if (back) hostWith(back); else invited();
 addEventListener('hashchange', invited);
 connect();

@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Kunkku ja nekke, a card game for 2 to 4 players with a normal 52-card deck, with an online multiplayer mode a single-player mode against bots and achievements to collect. Online, one person opens a table and others join from the same link. Everyone races to get rid of their cards by playing higher sets. The menu shows an animated city at sunset with a king, citizens and a jester. Burgundy card table with illustrated court cards, animated players seated around a table and a choice of music from elevator bossa to a rock riff. Similar to President, Scum or Daifugo.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="style.css?v=89d983b7">
+<link rel="stylesheet" href="style.css?v=8c2ba8b9">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -52,10 +52,12 @@
   <div id="board">
     <div id="table"></div>
     <div id="pile"></div>
-    <div class="who" id="p0"><div id="a0"></div><div class="t" id="l0"></div></div>
-    <div class="who" id="p1"><div id="a1"></div><div class="t" id="l1"></div></div>
-    <div class="who" id="p2"><div id="a2"></div><div class="t" id="l2"></div></div>
-    <div class="who" id="p3"><div id="a3"></div><div class="t" id="l3"></div></div>
+    <svg hidden><symbol id="chip" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#0b5c2c"/><circle cx="20" cy="20" r="17.500" fill="#1fa34f"/><circle cx="20" cy="20" r="14.700" fill="none" stroke="#fff" stroke-width="5.500" stroke-dasharray="7.700 7.700"/><circle cx="20" cy="20" r="10.500" fill="#17883f" stroke="#fff" stroke-width="1.500"/><path d="M20 13.500c4 4 6 5.500 6 8a3 3 0 0 1-5 2l1 3h-4l1-3a3 3 0 0 1-5-2c0-2.500 2-4 6-8z" fill="#fff"/></symbol></svg>
+    <div class="who" id="p0"><div id="a0"></div><div class="tag"><div class="t" id="l0"></div><svg class="chip" viewBox="0 0 40 40" aria-hidden="true"><use href="#chip"/></svg></div></div>
+    <div class="who" id="p1"><div id="a1"></div><div class="tag"><div class="t" id="l1"></div><svg class="chip" viewBox="0 0 40 40" aria-hidden="true"><use href="#chip"/></svg></div></div>
+    <div class="who" id="p2"><div id="a2"></div><div class="tag"><div class="t" id="l2"></div><svg class="chip" viewBox="0 0 40 40" aria-hidden="true"><use href="#chip"/></svg></div></div>
+    <div class="who" id="p3"><div id="a3"></div><div class="tag"><div class="t" id="l3"></div><svg class="chip" viewBox="0 0 40 40" aria-hidden="true"><use href="#chip"/></svg></div></div>
+    <div id="swap" aria-hidden="true"></div>
   </div>
   <div id="mine">
     <div class="say2"><p id="status" role="status"></p><p id="hint"></p></div>
@@ -79,18 +81,25 @@
 </dialog>
 <div id="toasts" role="status" popover="manual"></div>
 
+<dialog id="ask">
+  <form method="dialog" id="askForm"><h2 id="askTitle">What’s your name?</h2>
+    <label for="askName">The other players see this name at the table.</label>
+    <input id="askName" maxlength="14" autocomplete="off" required placeholder="Your name">
+    <div class="row"><button id="askGo" class="main">Join the table</button><button id="askNo" type="button">Cancel</button></div></form>
+</dialog>
+
 <dialog id="rules">
   <h2>Rules</h2>
   <ul>
     <li>The deck is dealt equally. With 3 players the one who starts gets 18 cards and the others 17.</li>
-    <li>Whoever has the 2 of clubs starts and may play other twos with it.</li>
+    <li>Whoever has the 2 of clubs starts and may play other twos with it. A green chip shows whose turn it is.</li>
     <li>A turn is one or more cards of the same number. You must beat the last turn with a higher number and at least as many cards, or pass.</li>
     <li>If nothing in your hand can be played, you pass automatically. After a pass you can still play when the turn comes back to you.</li>
     <li>When everyone else passes, the last one to play starts again with any cards.</li>
     <li>Aces are highest (14). Nobody can beat them, so the turn comes straight back to you.</li>
     <li>If you run out of cards on a turn nobody beats, the next player with cards starts again.</li>
     <li>First one out is Kunkku. The last one with cards is Nekke. Anyone between them is Kansalainen.</li>
-    <li>Before the next round, the Nekke gives their 3 highest cards to the Kunkku and the Kunkku gives their 3 lowest to the Nekke. The game does this for you.</li>
+    <li>Before the next round, the Nekke gives their 3 highest cards to the Kunkku and the Kunkku gives their 3 lowest to the Nekke. The game does this for you, and only those two see which cards changed hands.</li>
   </ul>
   <form method="dialog"><button class="main">Close</button></form>
 </dialog>
@@ -99,6 +108,6 @@
 <script src="scene.js?v=80b1acf4"></script>
 <script src="music.js?v=c7532736"></script>
 <script src="net.js?v=587dcb6a"></script>
-<script src="game.js?v=df861274"></script>
+<script src="game.js?v=d6854b30"></script>
 </body>
 </html>
