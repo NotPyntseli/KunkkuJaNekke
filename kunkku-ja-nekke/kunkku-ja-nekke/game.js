@@ -332,6 +332,7 @@ function game() {
     put('l' + i, `<b>${esc(s.name)}</b><span>${s.n ? `${s.n} card${s.n > 1 ? 's' : ''}` : place(i)}</span><span class="say">${!s.online && !s.bot ? (s.auto ? 'Bot plays' : 'Disconnected') : act || '&nbsp;'}</span>${G && !s.online && !s.bot && !s.auto ? `<button id="auto${i}" data-auto="${i}">Let a bot play</button>` : ''}`);
     react(i, said);
   }
+  $('chip').toggleAttribute('hidden', v.turn < 0); $('chip').setAttribute('class', v.turn < 0 ? '' : spot(v.turn));
   // cards already on the table lie where they fell; the newest play comes in on top
   const p = v.pile || v.old, stack = v.stack || [], spread = (c, a) => ((c * a + 17) % 41) / 20 - 1;
   put('pile', stack.length ? stack.slice(-14).map((set, i, all) => set.map((c, j) => {
@@ -351,7 +352,7 @@ function game() {
 
   const g = { first: v.first, pile: v.pile };
   const opts = mine ? K.options(g, v.hand).flat() : v.hand, bad = picked.length ? K.problem(g, v.hand, picked) : '', stuck = mine && !!v.pile && !opts.length;
-  put('act', v.hand.length && v.phase === 'play' ? `<button id="pass" data-do="pass" ${mine && v.pile && !stuck && !sent ? '' : 'disabled'}>Pass</button><button id="play" class="main" data-do="play" ${mine && picked.length && !bad && !sent ? '' : 'disabled'}>Play${picked.length ? ' ' + picked.length : ''}</button>` : '');
+  put('act', v.phase === 'play' ? `<button id="pass" data-do="pass" ${mine && v.pile && !stuck && !sent ? '' : 'disabled'}>Pass</button><button id="play" class="main" data-do="play" ${mine && picked.length && !bad && !sent ? '' : 'disabled'}>Play${picked.length ? ' ' + picked.length : ''}</button>` : '');
   const w = v.swap, list = a => a.map(c => rn(K.rank(c)) + SUIT[K.suit(c)] + '\uFE0E').join(' ');
   const king = v.seats.find(s => s.role === 'Kunkku'), last = v.seats.find(s => s.role === 'Nekke');
   $('hint').textContent = bad || (!w && v.first && king && last ? `${last.name} and ${king.name} swapped ${K.RULES.swap} cards.` : w && v.first ? `You gave ${w.who} ${list(w.gave)} and got ${list(w.got)}.` : stuck ? 'Nothing in your hand beats this, so you pass automatically.' : mine && v.pile ? `Beat ${v.pile.cards.length} × ${rn(K.rank(v.pile.cards[0]))}: a higher number, at least ${v.pile.cards.length} card${v.pile.cards.length > 1 ? 's' : ''}.` : '');
