@@ -64,6 +64,7 @@ header button{padding:4px 14px}
 /* the turn chip lies on the felt in front of the player and slides to the next one */
 #chip{position:absolute;width:54px;height:54px;margin:-27px;left:calc(50% + var(--cx));top:calc(50% + var(--cy));filter:drop-shadow(0 4px 2px #0008);--cx:140px;--cy:19%;transition:left .45s ease-in-out,top .45s ease-in-out,rotate .45s ease-in-out}
 #chip.top{--cy:-19%;rotate:180deg}#chip.left{--cx:-27%;--cy:0%;rotate:270deg}#chip.right{--cx:27%;--cy:0%;rotate:90deg}#chip.tl{--cx:-25%;--cy:-14%;rotate:225deg}#chip.tr{--cx:25%;--cy:-14%;rotate:135deg}
+.bub{position:absolute;z-index:4;background:#fff;color:var(--ink);font-weight:800;font-size:15px;line-height:1.2;padding:5px 11px;border-radius:14px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px #0006;translate:-50% 0;opacity:0}
 #swap{position:absolute;inset:0;pointer-events:none}#swap>div{position:absolute;left:0;top:0;opacity:0}#swap .card{--w:58px;position:absolute;left:-29px;top:-41px}
 .card.back{background:repeating-linear-gradient(45deg,#8a2145 0 5px,#a32f55 5px 10px);border:4px solid var(--card)}
 .who.top{left:50%;top:4px;transform:translateX(-50%)}
@@ -151,11 +152,11 @@ dialog ul{padding-left:20px;margin:14px 0 18px;display:grid;gap:8px}
 }
 /* music and sounds */
 #sound{max-width:420px;padding:0;background:var(--deep);color:#fff}
-#tunes{display:grid;gap:8px;padding:16px 18px 8px}#ownBox{padding-bottom:18px!important}#sound .vol:first-of-type{padding-top:14px}
+#tunes{display:grid;gap:8px;padding:16px 18px 8px}#clipBox{padding-bottom:18px!important}#sound .vol:first-of-type{padding-top:14px}
 .vol{display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center;padding:8px 18px;font-weight:600}.vol label{grid-column:1/3}.vol input{grid-column:2/-1}.mute{padding:0!important;width:44px;flex:none;display:grid;place-items:center}.mute svg{width:26px}.mute .off,.mute[aria-pressed=true] .on{display:none}.mute[aria-pressed=true] .off{display:block}.mute[aria-pressed=true]{background:#cf1436;border-color:#cf1436}
 #radio{display:grid;gap:6px;padding:0 18px 12px}#radio p,#noRadio{font-size:.875rem}#noRadio{padding:0 18px 12px}#sound a{color:var(--sky)}#radio label{font-weight:600}#radio select{font:inherit;min-height:44px;padding:0 12px;border:2px solid #fff6;border-radius:12px;background:var(--wine);color:#fff}#onAir{font-weight:600;overflow-wrap:anywhere}
 .vol input{height:44px;padding:0;border:0;background:none;accent-color:var(--gold);cursor:pointer}
-#ownBox{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 8px}#ownBox p{flex-basis:100%;margin:0;font-size:.875rem}
+.own{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 8px}.own p{flex-basis:100%;margin:0;font-size:.875rem}
 #tunes button{overflow-wrap:anywhere}#tunes button{text-align:left;display:flex;justify-content:space-between}
 #tunes button::after{content:"";font-weight:400}
 #tunes [aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}#tunes [data-tune]:not([data-tune=off])[aria-pressed=true]::after{content:"Playing"}

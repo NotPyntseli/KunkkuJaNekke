@@ -263,9 +263,22 @@ function showSwap(here) {
   });
 }
 let lastSaid = [];
+// now and then a character says something when they play or pass
+let quietUntil = 0;
+function chatter(i, said) {
+  if (Date.now() < quietUntil || Math.random() > .45) return;
+  const a = $('a' + i).getBoundingClientRect(), box = $('board').getBoundingClientRect(), x = a.left + a.width / 2 - box.left;
+  const says = Music.voice(i, said === 'pass' ? 'pass' : said[1] >= 13 || said[0] > 2 ? 'big' : 'play', Math.max(-.7, Math.min(.7, (x / box.width - .5) * 1.6))); if (!says) return;
+  quietUntil = Date.now() + 1800;
+  const e = document.createElement('div'); e.className = 'bub'; e.textContent = says; e.setAttribute('aria-hidden', 'true');
+  $('board').append(e); e.style.left = Math.max(e.offsetWidth / 2 + 4, Math.min(box.width - e.offsetWidth / 2 - 4, x)) + 'px'; e.style.top = Math.max(4, a.top - box.top - 8) + 'px';
+  e.animate([{ opacity: 0, scale: .6 }, { opacity: 1, scale: 1, offset: .12 }, { opacity: 1, offset: .8 }, { opacity: 0 }], 1500).onfinish = () => e.remove();
+}
 function react(i, said) { // a hop when someone plays, a shake of the head when they pass
   const k = JSON.stringify(said); if (lastSaid[i] === k) return; lastSaid[i] = k;
-  if (!said || calm.matches) return;
+  if (!said) return;
+  chatter(i, said);
+  if (calm.matches) return;
   $('a' + i).animate(said === 'pass' ? [0, -7, 7, -5, 5, 0].map(x => ({ transform: `translateX(${x}px)` })) : [0, -20, 0, -7, 0].map(y => ({ transform: `translateY(${y}px)` })), { duration: 600, easing: 'ease-out' });
 }
 const put = (id, html) => { const e = $(id); if (e._h !== html) { const f = e.contains(document.activeElement) && document.activeElement.id; e.innerHTML = e._h = html; if (f) $(f)?.focus(); } };
@@ -398,16 +411,18 @@ const swishOn = () => store('localStorage', 'kunkku-swish') !== false;
 // the two volume sliders, each with a mute button: [slider, where it is remembered, what it changes, is it muted, mute it or not]
 const musicMuted = () => store('localStorage', 'kunkku-mute') === true;
 const SLIDERS = [['volume', 'kunkku-volume', v => Music.setVolume(v), musicMuted, m => store('localStorage', 'kunkku-mute', m)],
-  ['effects', 'kunkku-effects', v => Music.setEffects(v), () => !swishOn(), m => store('localStorage', 'kunkku-swish', !m)]];
+  ['effects', 'kunkku-effects', v => Music.setEffects(v), () => !swishOn(), m => store('localStorage', 'kunkku-swish', !m)],
+  ['voices', 'kunkku-voices', v => Music.setVoices(v), () => store('localStorage', 'kunkku-voices-off') === true, m => store('localStorage', 'kunkku-voices-off', m)]];
 function volumes() {
   for (const [id, key, apply, muted] of SLIDERS) {
     const was = store('localStorage', key), v = Number.isFinite(was) ? Math.min(100, Math.max(0, was)) : 100;
     apply(muted() ? 0 : v); $(id).value = v; $(id + 'Now').textContent = muted() ? 'Muted' : v + '%';
   }
-  $('muteMusic').setAttribute('aria-pressed', musicMuted()); $('swish').setAttribute('aria-pressed', !swishOn());
+  $('muteMusic').setAttribute('aria-pressed', musicMuted()); $('swish').setAttribute('aria-pressed', !swishOn()); $('muteVoices').setAttribute('aria-pressed', SLIDERS[2][3]());
 }
 for (const [id, key, , , mute] of SLIDERS) $(id).addEventListener('input', e => { store('localStorage', key, +e.target.value); mute(false); volumes(); }); // moving a slider also unmutes
 volumes();
+$('voices').addEventListener('change', () => { if (Music.unlock()) Music.voice(0, 'play'); });
 $('effects').addEventListener('change', () => { if (swishOn() && Music.unlock()) Music.swish(1); }); // hear the new level
 function soundButtons() {
   for (const b of document.querySelectorAll('[data-sound]')) b.setAttribute('aria-pressed', tune() !== 'off');
@@ -415,6 +430,16 @@ function soundButtons() {
   $('radio').hidden = tune() !== 'radio'; $('noRadio').hidden = !!Music.songs.radio;
   $('ownPick').textContent = Music.songs.own ? 'Change your own music' : 'Add your own music'; $('ownDrop').hidden = !Music.songs.own;
 }
+// the player's own character sounds, kept in this browser like their music
+const clipNote = (extra = '') => { const n = Music.clips; $('clipNote').textContent = extra + (n ? `The characters use your ${n} sound${n > 1 ? 's' : ''}. Only you hear them.` : 'Pick one or more short sound files. The characters then use them at random. Only you hear them, and they stay in this browser.'); $('clipPick').textContent = n ? 'Change your character sounds' : 'Add your own character sounds'; $('clipDrop').hidden = !n; };
+clipNote();
+$('clipFiles').addEventListener('change', async e => {
+  const all = [...e.target.files], ok = all.filter(f => f.size < 3e6 && (/^audio\//.test(f.type) || /\.(mp3|wav|ogg|m4a|flac)$/i.test(f.name))).slice(0, 60); e.target.value = ''; if (!all.length) return;
+  if (!ok.length) { clipNote('Those files can’t be used. Pick sound files under 3 MB, and unpack a zip first. '); return; }
+  Music.clips = ok; clipNote(ok.length < all.length ? `${all.length - ok.length} skipped. ` : '');
+  try { await ownBox('readwrite', s => s.put(ok, 'clips')); } catch { clipNote('This browser won’t remember them for next time. '); }
+});
+
 // Rainwave radio: the station list and the name of the song that is on
 $('station').innerHTML = Object.entries(Music.stations).map(([id, [name]]) => `<option value="${id}">${name}</option>`).join('');
 Music.setStation(store('localStorage', 'kunkku-station')); $('station').value = Music.station;
@@ -442,6 +467,7 @@ $('ownFile').addEventListener('change', async e => {
   store('localStorage', 'kunkku-music', 'own'); soundButtons(); Music.play('own'); $('ownNote').textContent = ownNote;
   try { await ownBox('readwrite', s => s.put({ file: f, name }, 'song')); } catch { $('ownNote').textContent = "It's playing, but this browser won't remember it for next time."; }
 });
+(async () => { try { const c = await ownBox('readonly', s => s.get('clips')); if (c?.length && !Music.clips) { Music.clips = c; clipNote(); } } catch {} })();
 (async () => { try { const o = await ownBox('readonly', s => s.get('song')); if (o && !Music.songs.own) { Music.remember(o.file, o.name); soundButtons(); if (Music.playing && tune() === 'own') Music.play('own'); } } catch {} })();
 document.addEventListener('visibilitychange', () => Music.hush(document.hidden));
 const DO = {
@@ -480,6 +506,9 @@ document.addEventListener('click', e => {
   if (b.id === 'ownPick') $('ownFile').click();
   if (b.id === 'ownDrop') { Music.forget(); soundButtons(); $('ownNote').textContent = ownNote; ownBox('readwrite', s => s.delete('song')).catch(() => {}); }
   if (b.id === 'muteMusic') { store('localStorage', 'kunkku-mute', !musicMuted()); volumes(); }
+  if (b.id === 'muteVoices') { SLIDERS[2][4](!SLIDERS[2][3]()); volumes(); }
+  if (b.id === 'clipPick') $('clipFiles').click();
+  if (b.id === 'clipDrop') { Music.clips = []; clipNote(); ownBox('readwrite', s => s.delete('clips')).catch(() => {}); }
   if (b.id === 'swish') { store('localStorage', 'kunkku-swish', !swishOn()); volumes(); if (swishOn()) Music.swish(2); }
   if (tune() === 'off') Music.stop(); else Music.play(tune());
   if (d.c) pick(+d.c);

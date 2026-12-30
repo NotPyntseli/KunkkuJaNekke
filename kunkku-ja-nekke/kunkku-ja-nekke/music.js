@@ -121,12 +121,33 @@ const RAINWAVE = { stream: 'https://relay.rainwave.cc/', api: 'https://rainwave.
 const STATIONS = { game: ['Game music', 1], ocremix: ['OC ReMix', 2], covers: ['Covers', 3], chiptune: ['Chiptunes', 4], all: ['Everything', 5], chill: ['Chill', 6] };
 if (!self.claude?.use) SONGS.radio = { name: 'Rainwave radio', stream: true };
 
+/* ---------- cartoon voices ---------- */
+// A buzzing voice through two mouth shapes. Each syllable: [start, length, pitch from, pitch to, vowel from, vowel to, loudness]
+const VOWEL = { a: [800, 1250], o: [480, 850], u: [320, 750], e: [520, 1800], i: [300, 2200], m: [250, 420] };
+const PITCH = [135, 235, 100, 265]; // one voice for each character
+const VOICES = {
+  hah: ['Hah!', [[0, .2, 1.25, .9, 'a', 'a', 1]]], hey: ['Hey!', [[0, .3, 1.1, 1.35, 'e', 'i', 1]]], hop: ['Hop!', [[0, .13, 1, 1.3, 'o', 'o', 1]]],
+  haha: ['Ha ha ha!', [0, 1, 2, 3].map(i => [i * .15, .1, 1.4 - i * .1, 1.2 - i * .1, 'a', 'a', 1 - i * .12])], hehe: ['He he!', [[0, .1, 1.3, 1.2, 'e', 'e', .9], [.15, .12, 1.2, 1, 'e', 'e', .8]]],
+  woohoo: ['Woo-hoo!', [[0, .22, 1, 1.5, 'u', 'u', .9], [.27, .4, 1.9, 1.5, 'u', 'u', 1]]], oho: ['Oho!', [[0, .13, 1, 1, 'o', 'o', .8], [.18, .3, 1.5, 1.1, 'o', 'o', 1]]],
+  hmm: ['Hmm…', [[0, .5, .95, 1.1, 'm', 'm', 1.4]]], ooh: ['Ooh…', [[0, .55, 1.3, .8, 'o', 'u', .9]]], oioi: ['Oi oi…', [[0, .26, 1.15, .9, 'o', 'i', .9], [.34, .36, 1.05, .75, 'o', 'i', .9]]], argh: ['Argh!', [[0, .45, 1, .7, 'a', 'o', 1.1]]],
+};
+const MOODS = { play: ['hah', 'hey', 'hop', 'haha', 'hehe', 'oho'], big: ['woohoo', 'haha', 'hey', 'oho'], pass: ['hmm', 'ooh', 'oioi', 'argh'] };
+function speak(c, out, sounds, base, t0) {
+  for (const [at, len, p0, p1, v0, v1, loud] of sounds) {
+    const t = t0 + at, o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(base * p0, t); o.frequency.exponentialRampToValueAtTime(base * p1, t + len);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .02); g.gain.setValueAtTime(loud, t + len * .6); g.gain.linearRampToValueAtTime(0, t + len + .05); g.connect(out);
+    [1, .6].forEach((v, i) => { const f = c.createBiquadFilter(), a = c.createGain(); f.type = 'bandpass'; f.Q.value = 5 + i * 3; f.frequency.setValueAtTime(VOWEL[v0][i], t); f.frequency.linearRampToValueAtTime(VOWEL[v1][i], t + len); a.gain.value = v; o.connect(f).connect(a).connect(g); });
+    o.start(t); o.stop(t + len + .08);
+  }
+}
+
 /* ---------- player ---------- */
 function band(c, song, dest = c.destination) {
   const out = c.createGain(), soft = c.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = song.tone; out.gain.value = song.vol;
   out.connect(soft).connect(dest); return { out, noise: noiseOf(c), end: () => { out.gain.setTargetAtTime(0, c.currentTime, .04); setTimeout(() => soft.disconnect(), 300); } };
 }
-let radio = null, station = 'game', ctx, kit, timer, now = '', noise, master, level = 1, effects = 1;
+let radio = null, station = 'game', ctx, kit, timer, now = '', noise, master, level = 1, effects = 1, voices = 1, clips = [], clip = null;
 const Music = globalThis.Music = {
   songs: SONGS, get playing() { return now; },
   unlock() { // call from a click: browsers keep sound off until then
@@ -190,9 +211,25 @@ const Music = globalThis.Music = {
       tone(c, out, 'sine', 170, t + .2, .06, .16, .003, 80); // it lands
     }
   },
+  setVoices(percent) { voices = (percent / 100) ** 2; }, get voices() { return voices; },
+  set clips(files) { clips = files.map(file => ({ file })); }, get clips() { return clips.length; }, // the player's own sound files
+  voice(seat, mood, pan = 0) { // a random sound from one character; returns what they say
+    if (!ctx || ctx.state !== 'running' || !voices) return '';
+    const out = ctx.createGain(), side = ctx.createStereoPanner(); out.gain.value = voices; side.pan.value = pan; out.connect(side).connect(ctx.destination);
+    if (clips.length) { this.clip(clips[Math.floor(Math.random() * clips.length)], out); return '♪'; }
+    const [says, sounds] = VOICES[MOODS[mood][Math.floor(Math.random() * MOODS[mood].length)]];
+    out.gain.value *= .55; speak(ctx, out, sounds, PITCH[seat] * (.94 + Math.random() * .12), ctx.currentTime + .02); return says;
+  },
+  async clip(it, out) {
+    try { it.sound ||= await ctx.decodeAudioData(await it.file.arrayBuffer()); } catch { clips = clips.filter(x => x !== it); return; }
+    try { clip?.stop(); } catch {}
+    clip = ctx.createBufferSource(); clip.buffer = it.sound; clip.connect(out); out.gain.value *= .6; clip.start(0, 0, 5); // five seconds at most
+  },
+  said: Object.keys(VOICES),
   async render(id, seconds) { // for tests
     const c = new OfflineAudioContext(1, 44100 * seconds, 44100);
     if (id === 'swish') this.swish(2, c, 0);
+    else if (VOICES[id]) speak(c, c.destination, VOICES[id][1], PITCH[0], 0);
     else { const song = SONGS[id], S = 60 / song.bpm / song.div, k = band(c, song); for (let i = 0; i * S < seconds; i++) song.step(c, k, i, i * S, S); }
     return c.startRendering();
   },

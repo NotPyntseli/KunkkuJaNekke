@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Kunkku ja nekke, a card game for 2 to 4 players with a normal 52-card deck, with an online multiplayer mode a single-player mode against bots and achievements to collect. Online, one person opens a table and others join from the same link. Everyone races to get rid of their cards by playing higher sets. The menu shows an animated city at sunset with a king, citizens and a jester. Burgundy card table with illustrated court cards, animated players seated around a table and a choice of music from elevator bossa to a rock riff. Similar to President, Scum or Daifugo.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="style.css?v=16bfc50b">
+<link rel="stylesheet" href="style.css?v=d91f2f0c">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -72,10 +72,12 @@
   <header><h2>Music and sounds</h2><span class="sp"></span><form method="dialog"><button>Close</button></form></header>
   <div class="vol"><label for="volume">Music volume</label><output id="volumeNow" for="volume"></output><button id="muteMusic" class="mute" aria-label="Mute music" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z" fill="currentColor"/><path class="on" d="M15 9q2 3 0 6M17.500 6.500q4 5.500 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg></button><input id="volume" type="range" min="0" max="100" step="5"></div>
   <div class="vol"><label for="effects">Card sound volume</label><output id="effectsNow" for="effects"></output><button id="swish" class="mute" aria-label="Mute card sounds" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z" fill="currentColor"/><path class="on" d="M15 9q2 3 0 6M17.500 6.500q4 5.500 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg></button><input id="effects" type="range" min="0" max="100" step="5"></div>
+  <div class="vol"><label for="voices">Character volume</label><output id="voicesNow" for="voices"></output><button id="muteVoices" class="mute" aria-label="Mute characters" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z" fill="currentColor"/><path class="on" d="M15 9q2 3 0 6M17.500 6.500q4 5.500 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg></button><input id="voices" type="range" min="0" max="100" step="5"></div>
   <div id="tunes" role="group" aria-label="Music"></div>
   <div id="radio" hidden><label for="station">Station</label><select id="station"></select><p id="onAir" role="status"></p><p>The radio comes from <a href="https://rainwave.cc" target="_blank" rel="noopener">rainwave.cc</a>, where you can also vote for the next song.</p></div>
   <p id="noRadio" hidden>Game music radio: <a href="https://rainwave.cc" target="_blank" rel="noopener">open rainwave.cc</a>. It can’t play inside Claude.</p>
-  <div id="ownBox"><button id="ownPick">Add your own music</button><button id="ownDrop" hidden>Remove it</button><input id="ownFile" type="file" accept="audio/*" hidden><p id="ownNote" role="status">Pick a music file from your device. Only you hear it, and it stays in this browser.</p></div>
+  <div id="ownBox" class="own"><button id="ownPick">Add your own music</button><button id="ownDrop" hidden>Remove it</button><input id="ownFile" type="file" accept="audio/*" hidden><p id="ownNote" role="status">Pick a music file from your device. Only you hear it, and it stays in this browser.</p></div>
+  <div id="clipBox" class="own"><button id="clipPick">Add your own character sounds</button><button id="clipDrop" hidden>Remove them</button><input id="clipFiles" type="file" accept="audio/*" multiple hidden><p id="clipNote" role="status"></p></div>
 </dialog>
 <dialog id="awards">
   <header><h2>Achievements</h2><span class="sp"></span><b data-done></b><form method="dialog"><button>Close</button></form></header>
@@ -109,8 +111,8 @@
 <script src="rules.js?v=2744e207"></script>
 <script src="progress.js?v=59851d37"></script>
 <script src="scene.js?v=80b1acf4"></script>
-<script src="music.js?v=e3820cd3"></script>
+<script src="music.js?v=9bfa6840"></script>
 <script src="net.js?v=587dcb6a"></script>
-<script src="game.js?v=15ddbc04"></script>
+<script src="game.js?v=a78a3331"></script>
 </body>
 </html>
